@@ -1,35 +1,155 @@
 import React,{useEffect,useState} from 'react';
-import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock} from 'lucide-react';
-const label=v=>typeof v==='string'?v:(v?.ar||v?.fr||v?.en||'درس');
-export default function StudentPortal({supabase,session,notify}){
- const [profile,setProfile]=useState({full_name:'',preferred_language:'ar'}),[savingProfile,setSavingProfile]=useState(false),[enrollments,setEnrollments]=useState([]),[pendingPayments,setPendingPayments]=useState([]),[selected,setSelected]=useState(null),[modules,setModules]=useState([]),[lessons,setLessons]=useState([]),[progress,setProgress]=useState([]),[active,setActive]=useState(null),[busy,setBusy]=useState(false);
- async function load(){if(!session?.user?.id)return;setBusy(true);const me=await supabase.from('profiles').select('full_name,preferred_language').eq('id',session.user.id).maybeSingle();if(me.data)setProfile({full_name:me.data.full_name||'',preferred_language:me.data.preferred_language||'ar'});
-  const [e,payments]=await Promise.all([supabase.from('enrollments').select('id,course_id,status,enrolled_at').eq('user_id',session.user.id).in('status',['active','approved']).order('enrolled_at',{ascending:false}),supabase.from('payment_requests').select('id,course_id,amount,currency,method,status,created_at,admin_note').eq('user_id',session.user.id).in('status',['pending','rejected']).order('created_at',{ascending:false})]);
-  if(e.error){notify(e.error.message);setBusy(false);return;}if(payments.error)notify(payments.error.message);
-  const pending=payments.data||[];const ids=[...new Set([...(e.data||[]).map(x=>x.course_id),...pending.map(x=>x.course_id).filter(Boolean)])];
+import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock,ArrowRight,Wallet,Home,Video,FileText} from 'lucide-react';
+
+const label=v=>typeof v==='string'?v:(v?.ar||v?.fr||v?.en||'');
+const statusLabel=s=>({pending:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',paid:'مدفوع',failed:'فشل',cancelled:'ملغى'}[s]||s||'غير محدد');
+const methodLabel=s=>({ccp:'بريد الجزائر CCP',baridimob:'بريدي موب',binance:'Binance',usdt_trc20:'USDT TRC20',paypal:'PayPal',online:'دفع إلكتروني'}[s]||s||'—');
+
+export default function StudentPortal({supabase,session,notify,page='my-courses'}){
+ const [profile,setProfile]=useState({full_name:'',preferred_language:'ar'});
+ const [savingProfile,setSavingProfile]=useState(false);
+ const [enrollments,setEnrollments]=useState([]);
+ const [requests,setRequests]=useState([]);
+ const [selected,setSelected]=useState(null);
+ const [modules,setModules]=useState([]);
+ const [lessons,setLessons]=useState([]);
+ const [progress,setProgress]=useState([]);
+ const [active,setActive]=useState(null);
+ const [busy,setBusy]=useState(false);
+ const [videoUrl,setVideoUrl]=useState('');
+ const [videoError,setVideoError]=useState('');
+ const [route,setRoute]=useState(page);
+
+ useEffect(()=>{
+  const sync=()=>setRoute((window.location.hash||'#my-courses').slice(1));
+  window.addEventListener('hashchange',sync);
+  return()=>window.removeEventListener('hashchange',sync);
+ },[]);
+ useEffect(()=>{setRoute(page);},[page]);
+
+ async function load(){
+  if(!session?.user?.id)return;
+  setBusy(true);
+  const [me,e,payments]=await Promise.all([
+   supabase.from('profiles').select('full_name,preferred_language').eq('id',session.user.id).maybeSingle(),
+   supabase.from('enrollments').select('id,course_id,status,enrolled_at').eq('user_id',session.user.id).in('status',['active','approved','completed']).order('enrolled_at',{ascending:false}),
+   supabase.from('payment_requests').select('id,course_id,amount,currency,method,status,created_at,admin_note,provider_reference').eq('user_id',session.user.id).order('created_at',{ascending:false})
+  ]);
+  if(me.data)setProfile({full_name:me.data.full_name||'',preferred_language:me.data.preferred_language||'ar'});
+  if(e.error)notify(e.error.message);
+  if(payments.error)notify(payments.error.message);
+  const ids=[...new Set([...(e.data||[]).map(x=>x.course_id),...(payments.data||[]).map(x=>x.course_id).filter(Boolean)])];
   const c=ids.length?await supabase.from('courses').select('id,slug,title,description,cover_path,level,price_usd,price_dzd').in('id',ids):{data:[],error:null};
   if(c.error)notify(c.error.message);
   const joined=(e.data||[]).map(x=>({...x,course:(c.data||[]).find(y=>y.id===x.course_id)})).filter(x=>x.course);
-  setPendingPayments(pending.map(x=>({...x,course:(c.data||[]).find(y=>y.id===x.course_id)})));
-  setEnrollments(joined);if(selected){const still=joined.find(x=>x.course_id===selected.course_id);if(still)setSelected(still);else setSelected(null);}
+  setEnrollments(joined);
+  setRequests((payments.data||[]).map(x=>({...x,course:(c.data||[]).find(y=>y.id===x.course_id)})));
   setBusy(false);
  }
  useEffect(()=>{load();},[session?.user?.id]);
- async function saveProfile(e){e.preventDefault();setSavingProfile(true);const {error}=await supabase.from('profiles').update({full_name:profile.full_name,preferred_language:profile.preferred_language}).eq('id',session.user.id);setSavingProfile(false);notify(error?error.message:'تم تحديث بيانات حسابك');}
- async function openCourse(item){setSelected(item);setActive(null);setBusy(true);
+
+ async function saveProfile(e){
+  e.preventDefault();setSavingProfile(true);
+  const {error}=await supabase.from('profiles').update({full_name:profile.full_name,preferred_language:profile.preferred_language}).eq('id',session.user.id);
+  setSavingProfile(false);notify(error?error.message:'تم تحديث بيانات حسابك');
+ }
+ async function openCourse(item){
+  setSelected(item);setActive(null);setVideoUrl('');setVideoError('');setBusy(true);
   const m=await supabase.from('course_modules').select('id,title,description,sort_order').eq('course_id',item.course_id).eq('is_published',true).order('sort_order');
   if(m.error){notify(m.error.message);setBusy(false);return;}
-  setModules(m.data||[]);const mids=(m.data||[]).map(x=>x.id);
+  setModules(m.data||[]);
+  const mids=(m.data||[]).map(x=>x.id);
   const l=mids.length?await supabase.from('lessons').select('id,module_id,title,content,video_provider,video_asset_id,duration_seconds,sort_order,is_preview').in('module_id',mids).eq('is_published',true).order('sort_order'):{data:[],error:null};
-  if(l.error)notify(l.error.message);setLessons(l.data||[]);
+  if(l.error)notify(l.error.message);
+  setLessons(l.data||[]);
   const p=await supabase.from('lesson_progress').select('lesson_id,progress_seconds,completed,completed_at').eq('user_id',session.user.id);
-  if(p.error)notify(p.error.message);setProgress(p.data||[]);setBusy(false);
+  if(p.error)notify(p.error.message);
+  setProgress(p.data||[]);
+  setBusy(false);
+  setRoute('learning');
+  if(window.location.hash!=='#learning')window.location.hash='#learning';
  }
- async function completeLesson(lesson){const {error}=await supabase.from('lesson_progress').upsert({user_id:session.user.id,lesson_id:lesson.id,progress_seconds:lesson.duration_seconds||0,completed:true,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:'user_id,lesson_id'});if(error)notify(error.message);else{setProgress(v=>[...v.filter(x=>x.lesson_id!==lesson.id),{lesson_id:lesson.id,completed:true}]);notify('تم تسجيل إكمال الدرس');}}
+ useEffect(()=>{
+  let cancelled=false;
+  async function resolveVideo(){
+   setVideoUrl('');setVideoError('');
+   if(!active?.video_provider||!active?.video_asset_id)return;
+   if(active.video_provider==='supabase'){
+    const {data,error}=await supabase.functions.invoke('course-video-url',{body:{path:active.video_asset_id}});
+    if(cancelled)return;
+    if(error||!data?.signedUrl){setVideoError(error?.message||data?.error||'تعذر إنشاء رابط مشاهدة آمن. تحقق من صلاحية الدرس وملف الفيديو.');return;}
+    setVideoUrl(data.signedUrl);return;
+   }
+   if(active.video_provider==='youtube'||active.video_provider==='vimeo')return;
+   setVideoError('نوع الفيديو غير مدعوم حالياً.');
+  }
+  resolveVideo();
+  return()=>{cancelled=true;};
+ },[active?.id,active?.video_provider,active?.video_asset_id,supabase]);
+
+ async function completeLesson(lesson){
+  const {error}=await supabase.from('lesson_progress').upsert({user_id:session.user.id,lesson_id:lesson.id,progress_seconds:lesson.duration_seconds||0,completed:true,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:'user_id,lesson_id'});
+  if(error)notify(error.message);
+  else{setProgress(v=>[...v.filter(x=>x.lesson_id!==lesson.id),{lesson_id:lesson.id,completed:true}]);notify('تم تسجيل إكمال الدرس');}
+ }
+ function go(next){setRoute(next);window.location.hash='#'+next;window.scrollTo({top:0,behavior:'smooth'});}
  const completed=lessons.filter(l=>progress.some(p=>p.lesson_id===l.id&&p.completed)).length;
- return <section className="student-portal" dir="rtl">
-  <div className="student-head"><div><span className="eyebrow">مساحتك التعليمية</span><h2>مرحباً بعودتك</h2><p>تابع تقدمك وأكمل رحلتك في التعلم.</p></div><button className="btn ghost" onClick={load}><RefreshCw size={16}/> تحديث</button></div>
-  {!selected?<><form className="student-profile-form" onSubmit={saveProfile}><div><b>بيانات حسابك</b><small>{session.user.email}</small></div><input placeholder="الاسم الكامل" value={profile.full_name} onChange={e=>setProfile({...profile,full_name:e.target.value})}/><select value={profile.preferred_language} onChange={e=>setProfile({...profile,preferred_language:e.target.value})}><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select><button className="btn ghost" disabled={savingProfile}>{savingProfile?'جار الحفظ…':'حفظ البيانات'}</button></form><div className="student-summary"><div><GraduationCap/><b>{enrollments.length}</b><span>دوراتك النشطة</span></div><div><CheckCircle2/><b>{pendingPayments.filter(x=>x.status==='pending').length}</b><span>طلبات دفع قيد المراجعة</span></div></div>{pendingPayments.length>0&&<div className="pending-payment-list"><h3>متابعة طلبات الدفع</h3>{pendingPayments.map(p=><article className="pending-payment-card" key={p.id}><div><b>{label(p.course?.title)||'دورة تعليمية'}</b><small>{Number(p.amount).toLocaleString('en-US')} {p.currency} · {p.method}</small></div><span className={p.status==='pending'?'pending':'rejected'}>{p.status==='pending'?'بانتظار مراجعة الإدارة':'مرفوض — راجع ملاحظة الإدارة'}</span>{p.admin_note&&<small>{p.admin_note}</small>}</article>)}</div>}{busy?<div className="student-empty">جار تحميل دوراتك…</div>:enrollments.length?<div className="student-courses">{enrollments.map(item=><article className="student-course" key={item.id}><div className="student-course-icon"><BookOpen/></div><div><h3>{label(item.course.title)}</h3><p>{label(item.course.description)}</p><small>{item.course.level||'—'} · بدأ التسجيل {new Date(item.enrolled_at).toLocaleDateString('ar-DZ')}</small></div><button className="btn primary" onClick={()=>openCourse(item)}>متابعة التعلم</button></article>)}</div>:<div className="student-empty"><BookOpen/><b>لا توجد دورات نشطة في حسابك بعد</b><span>بعد التسجيل في دورة واعتماد الدفع ستظهر هنا تلقائياً.</span><a className="btn primary" href="#courses">استكشف الدورات</a></div>}</>:
-  <><button className="btn ghost" onClick={()=>setSelected(null)}>← العودة إلى دوراتي</button><div className="learning-workspace"><aside className="lesson-sidebar"><h3>{label(selected.course.title)}</h3><div className="progress-line"><span style={{width:lessons.length?(completed/lessons.length*100)+'%':'0%'}}/></div><small>{completed} من {lessons.length} دروس مكتملة</small>{modules.map(m=><div className="module-group" key={m.id}><b>{label(m.title)}</b>{lessons.filter(l=>l.module_id===m.id).map(l=><button key={l.id} className={active?.id===l.id?'current':''} onClick={()=>setActive(l)}><PlayCircle size={15}/>{label(l.title)}{progress.some(p=>p.lesson_id===l.id&&p.completed)&&<CheckCircle2 size={14}/>}</button>)}</div>)}</aside><article className="lesson-content">{active?<><span className="eyebrow">الدرس الحالي</span><h2>{label(active.title)}</h2><div className="lesson-meta"><span><Clock size={14}/> {Math.ceil((active.duration_seconds||0)/60)} دقيقة</span>{active.is_preview&&<span>معاينة مجانية</span>}</div><div className="lesson-body">{label(active.content)||'محتوى الدرس سيظهر هنا.'}</div>{active.video_provider&&<div className="video-placeholder"><Lock/><b>محتوى الفيديو محمي</b><span>تشغيل الفيديو الآمن يُفعّل بعد إصدار رابط مشاهدة مؤقت من الخادم.</span></div>}<button className="btn primary" onClick={()=>completeLesson(active)} disabled={progress.some(p=>p.lesson_id===active.id&&p.completed)}><CheckCircle2 size={16}/>{progress.some(p=>p.lesson_id===active.id&&p.completed)?'أكملت هذا الدرس':'تحديد الدرس كمكتمل'}</button></>:<div className="student-empty"><PlayCircle/><b>اختر درساً من القائمة لبدء التعلم</b></div>}</article></div></>}
+ const currentPage=['my-courses','requests','learning','account'].includes(route)?route:'my-courses';
+ const pageTitle={ 'my-courses':'دوراتي','requests':'تتبع طلباتي','learning':'مساحتي التعليمية','account':'حسابي'}[currentPage];
+
+ return <section className="student-app wrap" dir="rtl">
+  <div className="student-app-head">
+   <div><span className="eyebrow">ALGERIA CODING ACADEMY</span><h1>{pageTitle}</h1><p>{currentPage==='my-courses'?'جميع الدورات التي التحقت بها ومتابعة تقدمك.':currentPage==='requests'?'تابع حالة طلبات التسجيل والدفع خطوة بخطوة.':currentPage==='learning'?'اختر دورتك، شاهد الدروس، وتابع إنجازك.':'إدارة بيانات حسابك التعليمية.'}</p></div>
+   <button className="btn ghost" onClick={load}><RefreshCw size={16}/> تحديث البيانات</button>
+  </div>
+  <nav className="student-app-nav" aria-label="القائمة التعليمية">
+   <a className={currentPage==='my-courses'?'active':''} href="#my-courses"><BookOpen size={17}/> دوراتي</a>
+   <a className={currentPage==='requests'?'active':''} href="#requests"><Wallet size={17}/> تتبع طلباتي</a>
+   <a className={currentPage==='learning'?'active':''} href="#learning"><GraduationCap size={17}/> مساحتي التعليمية</a>
+   <a className={currentPage==='account'?'active':''} href="#account"><Home size={17}/> حسابي</a>
+  </nav>
+
+  {currentPage==='my-courses'&&<div className="student-page">
+   <div className="student-page-title"><div><h2>الدورات المسجل بها</h2><p>الدورات التي تم تفعيلها على حسابك.</p></div><span className="student-count">{enrollments.length} دورة</span></div>
+   {busy?<div className="student-empty">جار تحميل دوراتك…</div>:enrollments.length?<div className="student-courses">{enrollments.map(item=><article className="student-course" key={item.id}>
+    {item.course.cover_path?<img className="student-course-thumb" src={item.course.cover_path} alt=""/>:<div className="student-course-icon"><BookOpen/></div>}
+    <div className="student-course-info"><span className="eyebrow">{item.course.level||'مسار تعليمي'}</span><h3>{label(item.course.title)}</h3><p>{label(item.course.description)}</p><small>تاريخ الالتحاق: {item.enrolled_at?new Date(item.enrolled_at).toLocaleDateString('ar-DZ'):'—'}</small></div>
+    <button className="btn primary" onClick={()=>openCourse(item)}>فتح الدورة <ArrowRight size={16}/></button>
+   </article>)}</div>:<div className="student-empty"><BookOpen/><b>لا توجد دورات مفعّلة حالياً</b><span>بعد الموافقة على طلبك ستظهر دورتك هنا.</span><a className="btn primary" href="#home">استكشف الدورات</a></div>}
+  </div>}
+
+  {currentPage==='requests'&&<div className="student-page">
+   <div className="student-page-title"><div><h2>طلبات التسجيل والدفع</h2><p>تظهر هنا الطلبات المعلقة والمقبولة والمرفوضة.</p></div><span className="student-count">{requests.length} طلب</span></div>
+   {busy?<div className="student-empty">جار تحميل الطلبات…</div>:requests.length?<div className="request-list">{requests.map(r=><article className="request-card" key={r.id}>
+    <div className="request-card-main"><div className="request-icon"><Wallet/></div><div><b>{label(r.course?.title)||'طلب دورة تعليمية'}</b><small>{methodLabel(r.method)} · {new Date(r.created_at).toLocaleString('ar-DZ')}</small></div></div>
+    <div className="request-card-side"><strong>{Number(r.amount||0).toLocaleString('en-US')} {r.currency}</strong><span className={'request-status '+(r.status==='approved'?'ok':r.status==='rejected'?'bad':'wait')}>{statusLabel(r.status)}</span></div>
+    {r.provider_reference&&<small>مرجع العملية: {r.provider_reference}</small>}
+    {r.admin_note&&<p className="request-note">ملاحظة الإدارة: {r.admin_note}</p>}
+   </article>)}</div>:<div className="student-empty"><Wallet/><b>لا توجد طلبات بعد</b><span>عندما ترسل طلب دفع ستتمكن من متابعة حالته هنا.</span></div>}
+  </div>}
+
+  {currentPage==='learning'&&<div className="student-page">
+   {!selected?<><div className="student-page-title"><div><h2>مساراتك التعليمية</h2><p>اختر دورة لفتح المنهج ومشاهدة الدروس.</p></div></div>
+    {busy?<div className="student-empty">جار التحميل…</div>:enrollments.length?<div className="learning-course-grid">{enrollments.map(item=><button className="learning-course-card" key={item.id} onClick={()=>openCourse(item)}><BookOpen/><b>{label(item.course.title)}</b><span>فتح المنهج والدروس ←</span></button>)}</div>:<div className="student-empty"><GraduationCap/><b>لا توجد دورة متاحة للتعلم</b><span>ستظهر الدورات هنا بعد تفعيل الالتحاق.</span></div>}</>:
+    <><div className="learning-topbar"><button className="btn ghost" onClick={()=>setSelected(null)}>← جميع الدورات</button><div><b>{label(selected.course.title)}</b><small>{completed} من {lessons.length} دروس مكتملة</small></div></div>
+     <div className="learning-workspace">
+      <aside className="lesson-sidebar"><h3>محتويات الدورة</h3><div className="progress-line"><span style={{width:lessons.length?(completed/lessons.length*100)+'%':'0%'}}/></div><small>{lessons.length?Math.round(completed/lessons.length*100):0}% مكتمل</small>
+       {modules.map(m=><div className="module-group" key={m.id}><b>{label(m.title)}</b>{lessons.filter(l=>l.module_id===m.id).map(l=><button key={l.id} className={active?.id===l.id?'current':''} onClick={()=>setActive(l)}><PlayCircle size={15}/><span>{label(l.title)}</span>{progress.some(p=>p.lesson_id===l.id&&p.completed)&&<CheckCircle2 size={14}/>}</button>)}</div>)}
+      </aside>
+      <article className="lesson-content">{active?<><span className="eyebrow">الدرس الحالي</span><h2>{label(active.title)}</h2><div className="lesson-meta"><span><Clock size={14}/> {Math.ceil((active.duration_seconds||0)/60)} دقيقة</span>{active.is_preview&&<span>معاينة مجانية</span>}</div>
+       {active.video_provider&&<div className="lesson-video-frame">
+        {active.video_provider==='youtube'&&active.video_asset_id?<iframe key={active.id} src={'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(active.video_asset_id)+'?rel=0&modestbranding=1'} title={label(active.title)} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>:
+         active.video_provider==='vimeo'&&active.video_asset_id?<iframe key={active.id} src={'https://player.vimeo.com/video/'+encodeURIComponent(active.video_asset_id)} title={label(active.title)} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen/>:
+         active.video_provider==='supabase'&&videoUrl?<video key={active.id} src={videoUrl} controls playsInline preload="metadata"/>:
+         <div className="video-error">{videoError?<><Lock/><b>تعذر تشغيل الفيديو</b><span>{videoError}</span></>:<><RefreshCw/><b>جار تجهيز الفيديو…</b></>}</div>}
+       </div>}
+       {label(active.content)&&<div className="lesson-body">{label(active.content)}</div>}
+       <button className="btn primary" onClick={()=>completeLesson(active)} disabled={progress.some(p=>p.lesson_id===active.id&&p.completed)}><CheckCircle2 size={16}/>{progress.some(p=>p.lesson_id===active.id&&p.completed)?'أكملت هذا الدرس':'تحديد الدرس كمكتمل'}</button>
+      </>:<div className="student-empty"><PlayCircle/><b>اختر درساً من القائمة لبدء التعلم</b><span>سيظهر الفيديو ومحتوى الدرس هنا.</span></div>}</article>
+     </div>
+    </>}
+  </div>}
+
+  {currentPage==='account'&&<div className="student-page"><form className="student-profile-form" onSubmit={saveProfile}><div><b>بيانات حسابك</b><small>{session.user.email}</small></div><label>الاسم الكامل<input placeholder="الاسم الكامل" value={profile.full_name} onChange={e=>setProfile({...profile,full_name:e.target.value})}/></label><label>لغة الواجهة<select value={profile.preferred_language} onChange={e=>setProfile({...profile,preferred_language:e.target.value})}><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></label><button className="btn primary" disabled={savingProfile}>{savingProfile?'جار الحفظ…':'حفظ البيانات'}</button></form></div>}
  </section>;
 }
