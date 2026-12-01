@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock,ArrowRight,Wallet,Home,Video,FileText,ClipboardList} from 'lucide-react';
+import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock,ArrowRight,Wallet,Home,Video,FileText,ClipboardList,Award} from 'lucide-react';
 
 const label=v=>typeof v==='string'?v:(v?.ar||v?.fr||v?.en||'');
 const statusLabel=s=>({pending:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',paid:'مدفوع',failed:'فشل',cancelled:'ملغى'}[s]||s||'غير محدد');
@@ -10,6 +10,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  const [savingProfile,setSavingProfile]=useState(false);
  const [enrollments,setEnrollments]=useState([]);
  const [requests,setRequests]=useState([]);
+ const [certificates,setCertificates]=useState([]);
  const [selected,setSelected]=useState(null);
  const [modules,setModules]=useState([]);
  const [lessons,setLessons]=useState([]);
@@ -36,20 +37,23 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  async function load(){
   if(!session?.user?.id)return;
   setBusy(true);
-  const [me,e,payments]=await Promise.all([
+  const [me,e,payments,certs]=await Promise.all([
    supabase.from('profiles').select('full_name,preferred_language').eq('id',session.user.id).maybeSingle(),
    supabase.from('enrollments').select('id,course_id,status,enrolled_at').eq('user_id',session.user.id).in('status',['active','approved','completed']).order('enrolled_at',{ascending:false}),
-   supabase.from('payment_requests').select('id,course_id,amount,currency,method,status,created_at,admin_note,provider_reference').eq('user_id',session.user.id).order('created_at',{ascending:false})
+   supabase.from('payment_requests').select('id,course_id,amount,currency,method,status,created_at,admin_note,provider_reference').eq('user_id',session.user.id).order('created_at',{ascending:false}),
+   supabase.from('certificates').select('id,course_id,certificate_code,issued_at').eq('user_id',session.user.id).order('issued_at',{ascending:false})
   ]);
   if(me.data)setProfile({full_name:me.data.full_name||'',preferred_language:me.data.preferred_language||'ar'});
   if(e.error)notify(e.error.message);
   if(payments.error)notify(payments.error.message);
-  const ids=[...new Set([...(e.data||[]).map(x=>x.course_id),...(payments.data||[]).map(x=>x.course_id).filter(Boolean)])];
+  if(certs.error)notify(certs.error.message);
+  const ids=[...new Set([...(e.data||[]).map(x=>x.course_id),...(payments.data||[]).map(x=>x.course_id).filter(Boolean),...(certs.data||[]).map(x=>x.course_id)])];
   const c=ids.length?await supabase.from('courses').select('id,slug,title,description,cover_path,level,price_usd,price_dzd').in('id',ids):{data:[],error:null};
   if(c.error)notify(c.error.message);
   const joined=(e.data||[]).map(x=>({...x,course:(c.data||[]).find(y=>y.id===x.course_id)})).filter(x=>x.course);
   setEnrollments(joined);
   setRequests((payments.data||[]).map(x=>({...x,course:(c.data||[]).find(y=>y.id===x.course_id)})));
+  setCertificates((certs.data||[]).map(x=>({...x,course:(c.data||[]).find(y=>y.id===x.course_id)})));
   setBusy(false);
  }
  useEffect(()=>{load();},[session?.user?.id]);
@@ -113,10 +117,22 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   if(error)notify(error.message);
   else{setProgress(v=>[...v.filter(x=>x.lesson_id!==lesson.id),{lesson_id:lesson.id,completed:true}]);notify('تم تسجيل إكمال الدرس');}
  }
+
+ function printCertificate(cert){
+  const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const w=window.open('','_blank');
+  if(!w){notify('اسمح بفتح نافذة جديدة لطباعة الشهادة');return;}
+  const student=escapeHtml(profile.full_name||session.user.email||'Student');
+  const course=escapeHtml(label(cert.course?.title)||'Course');
+  const code=escapeHtml(cert.certificate_code);
+  const date=escapeHtml(cert.issued_at?new Date(cert.issued_at).toLocaleDateString('ar-DZ'):'—');
+  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة '+code+'</title><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#142943;font-family:Tahoma,Arial,sans-serif}.sheet{height:180mm;border:9px double #159d91;padding:24mm 18mm;text-align:center;background:white;position:relative}.brand{font-weight:bold;letter-spacing:1px;color:#159d91}.title{font-size:38px;margin:24px 0}.name{font-size:32px;color:#159d91;margin:22px 0}.course{font-size:23px}.meta{margin-top:36px;color:#64748b}.code{margin-top:12px;font-size:13px;direction:ltr}</style></head><body><main class="sheet"><div class="brand">ALGERIA CODING ACADEMY</div><h1 class="title">شهادة إتمام دورة</h1><p>تشهد الأكاديمية بأن</p><div class="name">'+student+'</div><p>قد أتم بنجاح المسار التعليمي</p><div class="course">'+course+'</div><div class="meta">تاريخ الإصدار: '+date+'</div><div class="code">Certificate ID: '+code+'</div></main><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
+  w.document.write(html);w.document.close();
+ }
  function go(next){setRoute(next);window.location.hash='#'+next;window.scrollTo({top:0,behavior:'smooth'});}
  const completed=lessons.filter(l=>progress.some(p=>p.lesson_id===l.id&&p.completed)).length;
- const currentPage=['my-courses','requests','learning','account'].includes(route)?route:'my-courses';
- const pageTitle={ 'my-courses':'دوراتي','requests':'تتبع طلباتي','learning':'مساحتي التعليمية','account':'حسابي'}[currentPage];
+ const currentPage=['my-courses','requests','learning','account','certificates'].includes(route)?route:'my-courses';
+ const pageTitle={ 'my-courses':'دوراتي','requests':'تتبع طلباتي','learning':'مساحتي التعليمية','account':'حسابي','certificates':'شهاداتي'}[currentPage];
 
  return <section className="student-app wrap" dir="rtl">
   <div className="student-app-head">
@@ -128,6 +144,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
    <a className={currentPage==='requests'?'active':''} href="#requests"><Wallet size={17}/> تتبع طلباتي</a>
    <a className={currentPage==='learning'?'active':''} href="#learning"><GraduationCap size={17}/> مساحتي التعليمية</a>
    <a className={currentPage==='account'?'active':''} href="#account"><Home size={17}/> حسابي</a>
+   <a className={currentPage==='certificates'?'active':''} href="#certificates"><Award size={17}/> شهاداتي</a>
   </nav>
 
   {currentPage==='my-courses'&&<div className="student-page">
@@ -169,6 +186,16 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
       </>:<div className="student-empty"><PlayCircle/><b>اختر درساً من القائمة لبدء التعلم</b><span>سيظهر الفيديو ومحتوى الدرس هنا.</span></div>}</article>
      </div>
     </>}
+  </div>}
+
+
+  {currentPage==='certificates'&&<div className="student-page">
+   <div className="student-page-title"><div><h2>شهاداتي</h2><p>الشهادات التي أصدرتها الأكاديمية لحسابك.</p></div><span className="student-count">{certificates.length} شهادة</span></div>
+   {certificates.length?<div className="request-list">{certificates.map(cert=><article className="request-card" key={cert.id}>
+    <div className="request-card-main"><div className="request-icon"><Award/></div><div><b>{label(cert.course?.title)||'شهادة دورة تعليمية'}</b><small>رقم الشهادة: {cert.certificate_code}</small></div></div>
+    <div className="request-card-side"><span className="request-status ok">معتمدة</span><small>{cert.issued_at?new Date(cert.issued_at).toLocaleDateString('ar-DZ'):'—'}</small></div>
+    <button className="btn primary" onClick={()=>printCertificate(cert)}><FileText size={16}/> طباعة / حفظ PDF</button>
+   </article>)}</div>:<div className="student-empty"><Award/><b>لا توجد شهادات صادرة بعد</b><span>ستظهر شهاداتك هنا بعد إصدارها من إدارة الأكاديمية.</span></div>}
   </div>}
 
   {currentPage==='account'&&<div className="student-page"><form className="student-profile-form" onSubmit={saveProfile}><div><b>بيانات حسابك</b><small>{session.user.email}</small></div><label>الاسم الكامل<input placeholder="الاسم الكامل" value={profile.full_name} onChange={e=>setProfile({...profile,full_name:e.target.value})}/></label><label>لغة الواجهة<select value={profile.preferred_language} onChange={e=>setProfile({...profile,preferred_language:e.target.value})}><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></label><button className="btn primary" disabled={savingProfile}>{savingProfile?'جار الحفظ…':'حفظ البيانات'}</button></form></div>}
