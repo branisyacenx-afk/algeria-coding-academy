@@ -295,3 +295,13 @@
 .ticket-reply-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:#081426;color:#fff;padding:12px}
 .ticket-reply-form .btn{flex:0 0 auto}
 @media(max-width:560px){.ticket-reply-form{align-items:stretch;flex-direction:column}.ticket-reply-form .btn{width:100%}}
+
+
+/* Public website: one destination per navigation item */
+.public-single-page{min-height:calc(100dvh - 190px);display:flex;align-items:center}
+.public-single-page>.wrap{width:100%}
+.public-courses-page{min-height:calc(100dvh - 190px)}
+@media(max-width:700px){
+ .public-single-page{min-height:calc(100dvh - 150px);align-items:flex-start;padding-top:42px;padding-bottom:48px}
+ .public-courses-page{padding-top:34px;padding-bottom:48px}
+}
