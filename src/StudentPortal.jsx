@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock,ArrowRight,Wallet,Home,Video,FileText} from 'lucide-react';
+import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock,ArrowRight,Wallet,Home,Video,FileText,ClipboardList} from 'lucide-react';
 
 const label=v=>typeof v==='string'?v:(v?.ar||v?.fr||v?.en||'');
 const statusLabel=s=>({pending:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',paid:'مدفوع',failed:'فشل',cancelled:'ملغى'}[s]||s||'غير محدد');
@@ -18,6 +18,12 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  const [busy,setBusy]=useState(false);
  const [videoUrl,setVideoUrl]=useState('');
  const [videoError,setVideoError]=useState('');
+ const [quizzes,setQuizzes]=useState([]);
+ const [quizQuestions,setQuizQuestions]=useState([]);
+ const [activeQuiz,setActiveQuiz]=useState(null);
+ const [quizAnswers,setQuizAnswers]=useState({});
+ const [quizResult,setQuizResult]=useState(null);
+ const [quizBusy,setQuizBusy]=useState(false);
  const [route,setRoute]=useState(page);
 
  useEffect(()=>{
@@ -54,7 +60,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   setSavingProfile(false);notify(error?error.message:'تم تحديث بيانات حسابك');
  }
  async function openCourse(item){
-  setSelected(item);setActive(null);setVideoUrl('');setVideoError('');setBusy(true);
+  setSelected(item);setActive(null);setActiveQuiz(null);setQuizAnswers({});setQuizResult(null);setVideoUrl('');setVideoError('');setBusy(true);
   const m=await supabase.from('course_modules').select('id,title,description,sort_order').eq('course_id',item.course_id).eq('is_published',true).order('sort_order');
   if(m.error){notify(m.error.message);setBusy(false);return;}
   setModules(m.data||[]);
@@ -62,6 +68,13 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   const l=mids.length?await supabase.from('lessons').select('id,module_id,title,content,video_provider,video_asset_id,duration_seconds,sort_order,is_preview').in('module_id',mids).eq('is_published',true).order('sort_order'):{data:[],error:null};
   if(l.error)notify(l.error.message);
   setLessons(l.data||[]);
+  const quizRes=await supabase.from('quizzes').select('id,title,pass_percentage,lesson_id').eq('course_id',item.course_id).eq('is_published',true).order('created_at',{ascending:false});
+  if(quizRes.error)notify(quizRes.error.message);
+  const availableQuizzes=quizRes.data||[];setQuizzes(availableQuizzes);
+  const quizIds=availableQuizzes.map(q=>q.id);
+  const questionRes=quizIds.length?await supabase.from('student_quiz_questions').select('id,quiz_id,question,options,sort_order').in('quiz_id',quizIds).order('sort_order'):{data:[],error:null};
+  if(questionRes.error)notify(questionRes.error.message);
+  setQuizQuestions(questionRes.data||[]);
   const p=await supabase.from('lesson_progress').select('lesson_id,progress_seconds,completed,completed_at').eq('user_id',session.user.id);
   if(p.error)notify(p.error.message);
   setProgress(p.data||[]);
@@ -87,6 +100,14 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   return()=>{cancelled=true;};
  },[active?.id,active?.video_provider,active?.video_asset_id,supabase]);
 
+ async function submitQuiz(e){
+  e.preventDefault();if(!activeQuiz||quizBusy)return;
+  setQuizBusy(true);
+  const {data,error}=await supabase.functions.invoke('submit-quiz',{body:{quiz_id:activeQuiz.id,answers:quizAnswers}});
+  setQuizBusy(false);
+  if(error||!data?.success){notify(data?.error||error?.message||'تعذر تصحيح الاختبار. حاول مجدداً.');return;}
+  setQuizResult(data);notify(data.passed?'أحسنت! اجتزت الاختبار بنجاح.':'تم تسجيل نتيجتك. يمكنك المحاولة مجدداً.');
+ }
  async function completeLesson(lesson){
   const {error}=await supabase.from('lesson_progress').upsert({user_id:session.user.id,lesson_id:lesson.id,progress_seconds:lesson.duration_seconds||0,completed:true,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:'user_id,lesson_id'});
   if(error)notify(error.message);
@@ -134,9 +155,9 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
     <><div className="learning-topbar"><button className="btn ghost" onClick={()=>setSelected(null)}>← جميع الدورات</button><div><b>{label(selected.course.title)}</b><small>{completed} من {lessons.length} دروس مكتملة</small></div></div>
      <div className="learning-workspace">
       <aside className="lesson-sidebar"><h3>محتويات الدورة</h3><div className="progress-line"><span style={{width:lessons.length?(completed/lessons.length*100)+'%':'0%'}}/></div><small>{lessons.length?Math.round(completed/lessons.length*100):0}% مكتمل</small>
-       {modules.map(m=><div className="module-group" key={m.id}><b>{label(m.title)}</b>{lessons.filter(l=>l.module_id===m.id).map(l=><button key={l.id} className={active?.id===l.id?'current':''} onClick={()=>setActive(l)}><PlayCircle size={15}/><span>{label(l.title)}</span>{progress.some(p=>p.lesson_id===l.id&&p.completed)&&<CheckCircle2 size={14}/>}</button>)}</div>)}
+       {modules.map(m=><div className="module-group" key={m.id}><b>{label(m.title)}</b>{lessons.filter(l=>l.module_id===m.id).map(l=><button key={l.id} className={active?.id===l.id?'current':''} onClick={()=>setActive(l)}><PlayCircle size={15}/><span>{label(l.title)}</span>{progress.some(p=>p.lesson_id===l.id&&p.completed)&&<CheckCircle2 size={14}/>}</button>)}</div>)}{quizzes.length>0&&<div className="module-group"><b><ClipboardList size={15}/> اختبارات الدورة</b>{quizzes.map(q=><button key={q.id} className={activeQuiz?.id===q.id?'current':''} onClick={()=>{setActive(null);setActiveQuiz(q);setQuizAnswers({});setQuizResult(null);}}><ClipboardList size={15}/><span>{label(q.title)}</span></button>)}</div>}
       </aside>
-      <article className="lesson-content">{active?<><span className="eyebrow">الدرس الحالي</span><h2>{label(active.title)}</h2><div className="lesson-meta"><span><Clock size={14}/> {Math.ceil((active.duration_seconds||0)/60)} دقيقة</span>{active.is_preview&&<span>معاينة مجانية</span>}</div>
+      <article className="lesson-content">{activeQuiz?<form className="quiz-player" onSubmit={submitQuiz}><span className="eyebrow">اختبار الدورة</span><h2>{label(activeQuiz.title)}</h2><p>درجة النجاح المطلوبة: {activeQuiz.pass_percentage||70}%</p>{quizResult?<div className="quiz-result"><b>{quizResult.passed?'مبروك، اجتزت الاختبار':'لم تجتز الاختبار هذه المرة'}</b><strong>{quizResult.score}%</strong><span>الإجابات الصحيحة: {quizResult.correct} من {quizResult.total}</span><button type="button" className="btn outline" onClick={()=>{setQuizAnswers({});setQuizResult(null);}}>إعادة المحاولة</button></div>:<>{quizQuestions.filter(q=>q.quiz_id===activeQuiz.id).map((q,index)=><fieldset className="quiz-question" key={q.id}><legend>{index+1}. {label(q.question)}</legend>{(q.options||[]).map((option,i)=><label key={i}><input type="radio" name={q.id} checked={quizAnswers[q.id]===i} onChange={()=>setQuizAnswers(v=>({...v,[q.id]:i}))}/><span>{label(option.text)}</span></label>)}</fieldset>)}{quizQuestions.filter(q=>q.quiz_id===activeQuiz.id).length===0&&<div className="student-empty">لا توجد أسئلة منشورة في هذا الاختبار بعد.</div>}<button className="btn primary" disabled={quizBusy||quizQuestions.filter(q=>q.quiz_id===activeQuiz.id).length===0||quizQuestions.filter(q=>q.quiz_id===activeQuiz.id).length!==Object.keys(quizAnswers).length}>{quizBusy?'جار تصحيح الإجابات…':'إرسال الإجابات وتصحيح الاختبار'}</button></>}</form>:active?<><span className="eyebrow">الدرس الحالي</span><h2>{label(active.title)}</h2><div className="lesson-meta"><span><Clock size={14}/> {Math.ceil((active.duration_seconds||0)/60)} دقيقة</span>{active.is_preview&&<span>معاينة مجانية</span>}</div>
        {active.video_provider&&<div className="lesson-video-frame">
         {active.video_provider==='youtube'&&active.video_asset_id?<iframe key={active.id} src={'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(active.video_asset_id)+'?rel=0&modestbranding=1'} title={label(active.title)} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>:
          active.video_provider==='vimeo'&&active.video_asset_id?<iframe key={active.id} src={'https://player.vimeo.com/video/'+encodeURIComponent(active.video_asset_id)} title={label(active.title)} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen/>:
