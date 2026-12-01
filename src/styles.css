@@ -288,3 +288,10 @@
 .quiz-result strong{font-size:clamp(38px,8vw,64px);color:var(--cyan);direction:ltr}
 .quiz-result span{color:var(--muted)}
 @media(max-width:640px){.quiz-question{padding:14px}.quiz-question label{padding:10px}.quiz-player .btn{width:100%}}
+
+
+/* Student support center */
+.ticket-reply-form{display:flex;gap:10px;align-items:center;margin-top:12px}
+.ticket-reply-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:#081426;color:#fff;padding:12px}
+.ticket-reply-form .btn{flex:0 0 auto}
+@media(max-width:560px){.ticket-reply-form{align-items:stretch;flex-direction:column}.ticket-reply-form .btn{width:100%}}
