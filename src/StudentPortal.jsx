@@ -13,6 +13,7 @@ export default function StudentPortal({supabase,session,notify}){
   setEnrollments(joined);if(selected){const still=joined.find(x=>x.course_id===selected.course_id);if(still)setSelected(still);else setSelected(null);}
   setBusy(false);
  }
+ useEffect(()=>{load();},[session?.user?.id]);
  async function saveProfile(e){e.preventDefault();setSavingProfile(true);const {error}=await supabase.from('profiles').update({full_name:profile.full_name,preferred_language:profile.preferred_language}).eq('id',session.user.id);setSavingProfile(false);notify(error?error.message:'تم تحديث بيانات حسابك');}
  async function openCourse(item){setSelected(item);setActive(null);setBusy(true);
   const m=await supabase.from('course_modules').select('id,title,description,sort_order').eq('course_id',item.course_id).eq('is_published',true).order('sort_order');
