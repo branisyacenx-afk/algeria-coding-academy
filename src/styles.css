@@ -84,3 +84,8 @@
 .payment-file-name{color:#8ed8c9;overflow-wrap:anywhere}
 .payment-hint{display:block;color:#a8bbd0;font-size:11px;line-height:1.8;text-align:center}
 @media(max-width:640px){.manual-payment-box{padding:12px}.manual-payment-box .btn{width:100%}.payment-destination code{font-size:12px}}
+
+.pending-payment-list{margin:18px 0;padding:16px;border:1px solid rgba(234,190,96,.2);border-radius:16px;background:rgba(234,190,96,.045)}
+.pending-payment-list h3{margin:0 0 12px;font-size:16px;color:#f0d28d}
+.pending-payment-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid rgba(148,176,202,.13)}
+.pending-payment-card>div{display:flex;flex-direction:column;gap:5px}.pending-payment-card small{color:#9fb1c4;font-size:11px}.pending-payment-card>span{font-size:12px;color:#f0d28d}.pending-payment-card>span.rejected{color:#ff9c9c}
