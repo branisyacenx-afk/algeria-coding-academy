@@ -1,8 +1,8 @@
 import React,{useEffect,useState} from 'react';
-import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock,ArrowRight,Wallet,Home,Video,FileText,ClipboardList,Award} from 'lucide-react';
+import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock,ArrowRight,Wallet,Home,Video,FileText,ClipboardList,Award,LifeBuoy} from 'lucide-react';
 
 const label=v=>typeof v==='string'?v:(v?.ar||v?.fr||v?.en||'');
-const statusLabel=s=>({pending:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',paid:'مدفوع',failed:'فشل',cancelled:'ملغى'}[s]||s||'غير محدد');
+const statusLabel=s=>({pending:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',paid:'مدفوع',failed:'فشل',cancelled:'ملغى',open:'مفتوحة',in_progress:'قيد المعالجة',resolved:'تم الحل',closed:'مغلقة'}[s]||s||'غير محدد');
 const methodLabel=s=>({ccp:'بريد الجزائر CCP',baridimob:'بريدي موب',binance:'Binance',usdt_trc20:'USDT TRC20',paypal:'PayPal',online:'دفع إلكتروني'}[s]||s||'—');
 
 export default function StudentPortal({supabase,session,notify,page='my-courses'}){
@@ -11,6 +11,11 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  const [enrollments,setEnrollments]=useState([]);
  const [requests,setRequests]=useState([]);
  const [certificates,setCertificates]=useState([]);
+ const [tickets,setTickets]=useState([]);
+ const [ticketReplies,setTicketReplies]=useState([]);
+ const [ticketDraft,setTicketDraft]=useState({subject:'',message:''});
+ const [replyDrafts,setReplyDrafts]=useState({});
+ const [ticketBusy,setTicketBusy]=useState(false);
  const [selected,setSelected]=useState(null);
  const [modules,setModules]=useState([]);
  const [lessons,setLessons]=useState([]);
@@ -37,11 +42,12 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  async function load(){
   if(!session?.user?.id)return;
   setBusy(true);
-  const [me,e,payments,certs]=await Promise.all([
+  const [me,e,payments,certs,ticketRes]=await Promise.all([
    supabase.from('profiles').select('full_name,preferred_language').eq('id',session.user.id).maybeSingle(),
    supabase.from('enrollments').select('id,course_id,status,enrolled_at').eq('user_id',session.user.id).in('status',['active','approved','completed']).order('enrolled_at',{ascending:false}),
    supabase.from('payment_requests').select('id,course_id,amount,currency,method,status,created_at,admin_note,provider_reference').eq('user_id',session.user.id).order('created_at',{ascending:false}),
-   supabase.from('certificates').select('id,course_id,certificate_code,issued_at').eq('user_id',session.user.id).order('issued_at',{ascending:false})
+   supabase.from('certificates').select('id,course_id,certificate_code,issued_at').eq('user_id',session.user.id).order('issued_at',{ascending:false}),
+   supabase.from('support_tickets').select('id,subject,message,status,priority,created_at,updated_at').eq('user_id',session.user.id).order('created_at',{ascending:false})
   ]);
   if(me.data)setProfile({full_name:me.data.full_name||'',preferred_language:me.data.preferred_language||'ar'});
   if(e.error)notify(e.error.message);
@@ -54,6 +60,11 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   setEnrollments(joined);
   setRequests((payments.data||[]).map(x=>({...x,course:(c.data||[]).find(y=>y.id===x.course_id)})));
   setCertificates((certs.data||[]).map(x=>({...x,course:(c.data||[]).find(y=>y.id===x.course_id)})));
+  if(ticketRes.error)notify(ticketRes.error.message);
+  const ticketRows=ticketRes.data||[];setTickets(ticketRows);
+  const ticketIds=ticketRows.map(t=>t.id);
+  const replyRes=ticketIds.length?await supabase.from('support_replies').select('id,ticket_id,author_id,body,is_staff,created_at').in('ticket_id',ticketIds).order('created_at'):{data:[],error:null};
+  if(replyRes.error)notify(replyRes.error.message);setTicketReplies(replyRes.data||[]);
   setBusy(false);
  }
  useEffect(()=>{load();},[session?.user?.id]);
@@ -104,6 +115,22 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   return()=>{cancelled=true;};
  },[active?.id,active?.video_provider,active?.video_asset_id,supabase]);
 
+ async function createTicket(e){
+  e.preventDefault();if(!ticketDraft.subject.trim()||!ticketDraft.message.trim())return notify('اكتب عنوان الطلب وتفاصيل المشكلة');
+  setTicketBusy(true);
+  const {error}=await supabase.from('support_tickets').insert({user_id:session.user.id,subject:ticketDraft.subject.trim(),message:ticketDraft.message.trim(),status:'open',priority:'normal'});
+  setTicketBusy(false);
+  if(error){notify(error.message);return;}
+  setTicketDraft({subject:'',message:''});notify('تم إرسال طلب الدعم بنجاح');await load();
+ }
+ async function sendTicketReply(e,ticket){
+  e.preventDefault();const body=(replyDrafts[ticket.id]||'').trim();if(!body)return;
+  setTicketBusy(true);
+  const {error}=await supabase.from('support_replies').insert({ticket_id:ticket.id,author_id:session.user.id,body,is_staff:false});
+  setTicketBusy(false);
+  if(error){notify(error.message);return;}
+  setReplyDrafts(v=>({...v,[ticket.id]:''}));notify('تم إرسال ردك');await load();
+ }
  async function submitQuiz(e){
   e.preventDefault();if(!activeQuiz||quizBusy)return;
   setQuizBusy(true);
@@ -131,8 +158,8 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  }
  function go(next){setRoute(next);window.location.hash='#'+next;window.scrollTo({top:0,behavior:'smooth'});}
  const completed=lessons.filter(l=>progress.some(p=>p.lesson_id===l.id&&p.completed)).length;
- const currentPage=['my-courses','requests','learning','account','certificates'].includes(route)?route:'my-courses';
- const pageTitle={ 'my-courses':'دوراتي','requests':'تتبع طلباتي','learning':'مساحتي التعليمية','account':'حسابي','certificates':'شهاداتي'}[currentPage];
+ const currentPage=['my-courses','requests','learning','account','certificates','support'].includes(route)?route:'my-courses';
+ const pageTitle={ 'my-courses':'دوراتي','requests':'تتبع طلباتي','learning':'مساحتي التعليمية','account':'حسابي','certificates':'شهاداتي','support':'الدعم الفني'}[currentPage];
 
  return <section className="student-app wrap" dir="rtl">
   <div className="student-app-head">
@@ -145,6 +172,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
    <a className={currentPage==='learning'?'active':''} href="#learning"><GraduationCap size={17}/> مساحتي التعليمية</a>
    <a className={currentPage==='account'?'active':''} href="#account"><Home size={17}/> حسابي</a>
    <a className={currentPage==='certificates'?'active':''} href="#certificates"><Award size={17}/> شهاداتي</a>
+   <a className={currentPage==='support'?'active':''} href="#support"><LifeBuoy size={17}/> الدعم الفني</a>
   </nav>
 
   {currentPage==='my-courses'&&<div className="student-page">
@@ -196,6 +224,25 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
     <div className="request-card-side"><span className="request-status ok">معتمدة</span><small>{cert.issued_at?new Date(cert.issued_at).toLocaleDateString('ar-DZ'):'—'}</small></div>
     <button className="btn primary" onClick={()=>printCertificate(cert)}><FileText size={16}/> طباعة / حفظ PDF</button>
    </article>)}</div>:<div className="student-empty"><Award/><b>لا توجد شهادات صادرة بعد</b><span>ستظهر شهاداتك هنا بعد إصدارها من إدارة الأكاديمية.</span></div>}
+  </div>}
+
+
+  {currentPage==='support'&&<div className="student-page">
+   <div className="student-page-title"><div><h2>الدعم الفني</h2><p>أرسل استفسارك وتابع ردود فريق الأكاديمية.</p></div><span className="student-count">{tickets.length} طلب</span></div>
+   <form className="student-profile-form" onSubmit={createTicket}>
+    <b>إنشاء طلب دعم جديد</b>
+    <label>عنوان الطلب<input value={ticketDraft.subject} maxLength={120} onChange={e=>setTicketDraft(v=>({...v,subject:e.target.value}))} placeholder="مثلاً: مشكلة في تشغيل درس"/></label>
+    <label>اشرح المشكلة<textarea rows={4} maxLength={3000} value={ticketDraft.message} onChange={e=>setTicketDraft(v=>({...v,message:e.target.value}))} placeholder="اكتب تفاصيل طلبك هنا..."/></label>
+    <button className="btn primary" disabled={ticketBusy}>{ticketBusy?'جار الإرسال…':'إرسال طلب الدعم'}</button>
+   </form>
+   <div className="request-list">{tickets.map(ticket=><article className="request-card" key={ticket.id}>
+    <div className="request-card-main"><div className="request-icon"><LifeBuoy/></div><div><b>{ticket.subject}</b><small>{new Date(ticket.created_at).toLocaleString('ar-DZ')}</small></div></div>
+    <div className="request-card-side"><span className={'request-status '+(['resolved','closed'].includes(ticket.status)?'ok':'wait')}>{statusLabel(ticket.status)}</span></div>
+    <p className="request-note">{ticket.message}</p>
+    {(ticketReplies.filter(r=>r.ticket_id===ticket.id)).map(reply=><div className="request-note" key={reply.id}><b>{reply.is_staff?'فريق الدعم':'أنت'}:</b> {reply.body}<small> · {new Date(reply.created_at).toLocaleString('ar-DZ')}</small></div>)}
+    {!['resolved','closed'].includes(ticket.status)&&<form className="ticket-reply-form" onSubmit={e=>sendTicketReply(e,ticket)}><input value={replyDrafts[ticket.id]||''} onChange={e=>setReplyDrafts(v=>({...v,[ticket.id]:e.target.value}))} placeholder="اكتب رداً..." maxLength={2000}/><button className="btn outline" disabled={ticketBusy||!(replyDrafts[ticket.id]||'').trim()}>إرسال الرد</button></form>}
+   </article>)}</div>
+   {!tickets.length&&<div className="student-empty"><LifeBuoy/><b>لا توجد طلبات دعم بعد</b><span>يمكنك إنشاء طلب جديد وسيظهر هنا مع ردود الفريق.</span></div>}
   </div>}
 
   {currentPage==='account'&&<div className="student-page"><form className="student-profile-form" onSubmit={saveProfile}><div><b>بيانات حسابك</b><small>{session.user.email}</small></div><label>الاسم الكامل<input placeholder="الاسم الكامل" value={profile.full_name} onChange={e=>setProfile({...profile,full_name:e.target.value})}/></label><label>لغة الواجهة<select value={profile.preferred_language} onChange={e=>setProfile({...profile,preferred_language:e.target.value})}><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></label><button className="btn primary" disabled={savingProfile}>{savingProfile?'جار الحفظ…':'حفظ البيانات'}</button></form></div>}
