@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://algeria-coding-academy.vercel.app/sitemap.xml

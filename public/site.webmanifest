@@ -1,0 +1,20 @@
+{
+  "name": "Algeria Coding Academy",
+  "short_name": "ACA",
+  "description": "أكاديمية تعليم البرمجة والمهارات الرقمية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#081426",
+  "theme_color": "#081426",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
