@@ -69,3 +69,18 @@
 
 .payment-hint{display:block;margin:10px 0 0;color:#a8bbd0;font-size:11px;line-height:1.8;text-align:center}
 .course-detail-modal .btn:disabled{opacity:.65;cursor:wait}
+
+/* Manual course payment and proof upload */
+.manual-payment-box{display:flex;flex-direction:column;gap:13px;margin-top:18px;padding:16px;border:1px solid rgba(87,197,190,.24);border-radius:18px;background:rgba(5,17,30,.5);text-align:right}
+.manual-payment-box label{display:flex;flex-direction:column;gap:7px;color:#dce8f5;font-size:13px;font-weight:700}
+.manual-payment-box input,.manual-payment-box select{width:100%;min-width:0;padding:12px;border:1px solid rgba(148,176,202,.22);border-radius:10px;background:#0b1b2e;color:#edf5ff;font:inherit}
+.manual-payment-box input[type=file]{font-size:12px}
+.card-payment-option{padding:12px;border:1px solid rgba(148,176,202,.18);border-radius:13px;background:rgba(255,255,255,.025)}
+.card-payment-option p{margin:5px 0 12px;color:#9fb1c4;font-size:12px;line-height:1.7}
+.payment-separator{text-align:center;color:#91a5ba;font-size:12px}
+.payment-destination{display:flex;flex-direction:column;gap:8px;padding:13px;border-radius:12px;background:rgba(79,190,179,.08);border:1px solid rgba(79,190,179,.18);color:#d9e7f4;font-size:12px;line-height:1.8;overflow-wrap:anywhere}
+.payment-destination code{display:block;padding:10px;border-radius:9px;background:#071322;color:#f4d48a;font-size:14px;direction:ltr;text-align:center;overflow-wrap:anywhere;user-select:text}
+.payment-destination .wallet-address{font-size:12px}
+.payment-file-name{color:#8ed8c9;overflow-wrap:anywhere}
+.payment-hint{display:block;color:#a8bbd0;font-size:11px;line-height:1.8;text-align:center}
+@media(max-width:640px){.manual-payment-box{padding:12px}.manual-payment-box .btn{width:100%}.payment-destination code{font-size:12px}}
