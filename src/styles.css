@@ -89,3 +89,17 @@
 .pending-payment-list h3{margin:0 0 12px;font-size:16px;color:#f0d28d}
 .pending-payment-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid rgba(148,176,202,.13)}
 .pending-payment-card>div{display:flex;flex-direction:column;gap:5px}.pending-payment-card small{color:#9fb1c4;font-size:11px}.pending-payment-card>span{font-size:12px;color:#f0d28d}.pending-payment-card>span.rejected{color:#ff9c9c}
+
+/* Clear, mobile-first bank transfer details */
+.payment-destination{gap:12px;padding:16px;text-align:right}
+.payment-method-heading{display:flex;flex-direction:column;gap:3px;padding-bottom:10px;border-bottom:1px solid rgba(148,176,202,.16)}
+.payment-method-heading b{font-size:15px;color:#f3f7fc}
+.payment-method-heading span,.payment-destination>small{font-size:11px;color:#9fb1c4;line-height:1.8}
+.payment-detail-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(148,176,202,.1)}
+.payment-detail-row>span{color:#a9bacb;font-size:12px;flex:1}
+.payment-detail-row>strong,.payment-detail-row>code{font-weight:800;direction:ltr;unicode-bidi:isolate;text-align:left;overflow-wrap:anywhere}
+.payment-detail-row>code{padding:7px 10px;border-radius:8px;background:#071322;color:#f4d48a;font-size:14px}
+.payment-detail-row.total{margin-top:3px;padding:12px;border:1px solid rgba(87,197,190,.2);border-radius:10px;background:rgba(79,190,179,.07)}
+.payment-detail-row.total>strong{color:#8ce1d2;font-size:16px}
+.course-detail-price{display:block;direction:ltr;unicode-bidi:isolate;text-align:center;white-space:normal}
+@media(max-width:420px){.payment-detail-row{align-items:flex-start;flex-direction:column;gap:6px}.payment-detail-row>code{width:100%;text-align:center}}
