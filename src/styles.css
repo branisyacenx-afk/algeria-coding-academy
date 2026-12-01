@@ -238,3 +238,38 @@
  .student-profile-form{grid-template-columns:1fr}
  .student-profile-form>div{grid-column:auto}
 }
+
+
+/* Mobile checkout: make the full payment form reliably touch-scrollable */
+@media (max-width: 640px) {
+  .modal-back {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    padding: max(12px, env(safe-area-inset-top)) 12px calc(28px + env(safe-area-inset-bottom)) !important;
+  }
+  .course-detail-modal {
+    display: block;
+    width: 100%;
+    max-width: 680px;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0;
+    overflow: visible !important;
+    margin: 4px auto 28px !important;
+    touch-action: pan-y;
+  }
+  .course-detail-modal .manual-payment-box,
+  .course-detail-modal .payment-destination,
+  .course-detail-modal .payment-method-grid {
+    touch-action: pan-y;
+  }
+}
