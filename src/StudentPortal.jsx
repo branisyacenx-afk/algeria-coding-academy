@@ -32,6 +32,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  const [videoDuration,setVideoDuration]=useState(0);
  const [quizzes,setQuizzes]=useState([]);
  const [quizQuestions,setQuizQuestions]=useState([]);
+ const [quizAttempts,setQuizAttempts]=useState([]);
  const [activeQuiz,setActiveQuiz]=useState(null);
  const [quizAnswers,setQuizAnswers]=useState({});
  const [quizResult,setQuizResult]=useState(null);
@@ -100,6 +101,9 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   const questionRes=quizIds.length?await supabase.from('student_quiz_questions').select('id,quiz_id,question,options,sort_order').in('quiz_id',quizIds).order('sort_order'):{data:[],error:null};
   if(questionRes.error)notify(questionRes.error.message);
   setQuizQuestions(questionRes.data||[]);
+  const attemptsRes=quizIds.length?await supabase.from('quiz_attempts').select('quiz_id,passed').eq('user_id',session.user.id).in('quiz_id',quizIds):{data:[],error:null};
+  if(attemptsRes.error)notify(attemptsRes.error.message);
+  setQuizAttempts(attemptsRes.data||[]);
   const p=await supabase.from('lesson_progress').select('lesson_id,progress_seconds,completed,completed_at').eq('user_id',session.user.id);
   if(p.error)notify(p.error.message);
   setProgress(p.data||[]);
@@ -147,7 +151,10 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   const {data,error}=await supabase.functions.invoke('submit-quiz',{body:{quiz_id:activeQuiz.id,answers:quizAnswers}});
   setQuizBusy(false);
   if(error||!data?.success){notify(data?.error||error?.message||'تعذر تصحيح الاختبار. حاول مجدداً.');return;}
-  setQuizResult(data);notify(data.passed?'أحسنت! اجتزت الاختبار بنجاح.':'تم تسجيل نتيجتك. يمكنك المحاولة مجدداً.');
+  setQuizResult(data);
+  const refreshedAttempts=await supabase.from('quiz_attempts').select('quiz_id,passed').eq('user_id',session.user.id).in('quiz_id',quizzes.map(q=>q.id));
+  if(!refreshedAttempts.error)setQuizAttempts(refreshedAttempts.data||[]);
+  notify(data.passed?'أحسنت! اجتزت الاختبار بنجاح.':'تم تسجيل نتيجتك. يمكنك المحاولة مجدداً.');
  }
  async function requestCourseCertificate(){
   if(!selected?.course_id)return;
@@ -179,6 +186,11 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  }
  function go(next){setRoute(next);window.location.hash='#'+next;window.scrollTo({top:0,behavior:'smooth'});}
  const completed=lessons.filter(l=>progress.some(p=>p.lesson_id===l.id&&p.completed)).length;
+ const allLessonsCompleted=lessons.length>0&&completed===lessons.length;
+ const allQuizzesPassed=quizzes.every(q=>quizAttempts.some(a=>a.quiz_id===q.id&&a.passed));
+ const certificateEligible=!!selected&&allLessonsCompleted&&allQuizzesPassed;
+ const issuedCertificate=!!selected&&certificates.some(cert=>cert.course_id===selected.course_id);
+ const currentCertificateRequest=selected&&certificateRequests.find(req=>req.course_id===selected.course_id);
  const currentPage=['my-courses','requests','learning','account','certificates','support'].includes(route)?route:'my-courses';
  const pageTitle={ 'my-courses':'دوراتي','requests':'تتبع طلباتي','learning':'مساحتي التعليمية','account':'حسابي','certificates':'شهاداتي','support':'الدعم الفني'}[currentPage];
 
@@ -235,8 +247,10 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
        {active.video_provider==='supabase'&&!videoWatched&&<p className="lesson-watch-hint">شاهد الفيديو حتى نهايته لتفعيل إكمال الدرس. {Math.min(100,Math.round(videoWatchSeconds/Math.max(1,videoDuration||active.duration_seconds||1)*100))}% تمت مشاهدته</p>}{(!active.video_provider||active.video_provider==='supabase')&&<button className="btn primary" onClick={()=>completeLesson(active)} disabled={progress.some(p=>p.lesson_id===active.id&&p.completed)||(active.video_provider==='supabase'&&!videoWatched)}><CheckCircle2 size={16}/>{progress.some(p=>p.lesson_id===active.id&&p.completed)?'أكملت هذا الدرس':active.video_provider==='supabase'?'إكمال الدرس بعد المشاهدة':'تحديد الدرس كمكتمل'}</button>}{['youtube','vimeo'].includes(active.video_provider)&&<p className="lesson-watch-hint">لا يمكن اعتماد مشاهدة الفيديو من مجرد فتحه؛ يلزم ربط مشغل YouTube/Vimeo بتتبع المشاهدة قبل إكمال الدرس.</p>}
       </>:<div className="student-empty"><PlayCircle/><b>اختر درساً من القائمة لبدء التعلم</b><span>سيظهر الفيديو ومحتوى الدرس هنا.</span></div>}</article>
      </div>
-     <CourseEngagement supabase={supabase} session={session} courseId={selected.course_id} notify={notify}/>
-     <div className="certificate-request-action"><div><b>اكتملت الدورة؟</b><small>بعد إكمال جميع الدروس واجتياز كل الاختبارات يمكنك طلب اعتماد الشهادة.</small></div><button className="btn primary" onClick={requestCourseCertificate}>طلب اعتماد الشهادة</button></div>
+     <CourseEngagement supabase={supabase} session={session} courseId={selected.course_id} notify={notify} canReview={issuedCertificate}/>
+     {certificateEligible&&!issuedCertificate&&<div className="certificate-request-action"><div><b>تهانينا! أكملت متطلبات الدورة</b><small>أكملت جميع الدروس المنشورة واجتزت كل الاختبارات. يمكنك الآن إرسال طلب اعتماد الشهادة إلى المدير.</small></div>{currentCertificateRequest?.status==='pending'?<span className="certificate-state pending">طلبك قيد مراجعة المدير</span>:<button className="btn primary" onClick={requestCourseCertificate}>{currentCertificateRequest?.status==='rejected'?'إعادة طلب اعتماد الشهادة':'طلب اعتماد الشهادة'}</button>}</div>}
+     {!certificateEligible&&!issuedCertificate&&<div className="certificate-progress-note"><b>متطلبات الشهادة</b><span>الدروس: {completed} من {lessons.length} مكتملة</span><span>الاختبارات: {quizAttempts.filter(a=>a.passed&&quizzes.some(q=>q.id===a.quiz_id)).length} من {quizzes.length} مجتازة</span><small>سيظهر زر طلب الشهادة تلقائياً عند إكمال جميع الدروس واجتياز كل الاختبارات.</small></div>}
+     {issuedCertificate&&<div className="certificate-progress-note success"><b>تم اعتماد شهادتك لهذه الدورة</b><span>يمكنك العثور عليها وطباعتها من قسم «شهاداتي».</span></div>}
     </>}
   </div>}
 
