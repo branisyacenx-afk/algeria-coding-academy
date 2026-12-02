@@ -1,16 +1,18 @@
 import React,{useEffect,useState} from 'react';
+import CourseEngagement from './CourseEngagement.jsx';
 import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock,ArrowRight,Wallet,Home,Video,FileText,ClipboardList,Award,LifeBuoy} from 'lucide-react';
 
 const label=v=>typeof v==='string'?v:(v?.ar||v?.fr||v?.en||'');
 const statusLabel=s=>({pending:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',paid:'مدفوع',failed:'فشل',cancelled:'ملغى',open:'مفتوحة',in_progress:'قيد المعالجة',resolved:'تم الحل',closed:'مغلقة'}[s]||s||'غير محدد');
 const methodLabel=s=>({ccp:'بريد الجزائر CCP',baridimob:'بريدي موب',binance:'Binance',usdt_trc20:'USDT TRC20',paypal:'PayPal',online:'دفع إلكتروني'}[s]||s||'—');
 
-export default function StudentPortal({supabase,session,notify,page='my-courses'}){
+export default function StudentPortal({supabase,session,notify,page='my-courses',announcements=[]}){
  const [profile,setProfile]=useState({full_name:'',preferred_language:'ar'});
  const [savingProfile,setSavingProfile]=useState(false);
  const [enrollments,setEnrollments]=useState([]);
  const [requests,setRequests]=useState([]);
  const [certificates,setCertificates]=useState([]);
+ const [certificateRequests,setCertificateRequests]=useState([]);
  const [tickets,setTickets]=useState([]);
  const [ticketReplies,setTicketReplies]=useState([]);
  const [ticketDraft,setTicketDraft]=useState({subject:'',message:''});
@@ -26,6 +28,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  const [videoError,setVideoError]=useState('');
  const [videoWatched,setVideoWatched]=useState(false);
  const [videoWatchSeconds,setVideoWatchSeconds]=useState(0);
+ const [lastVideoTime,setLastVideoTime]=useState(0);
  const [quizzes,setQuizzes]=useState([]);
  const [quizQuestions,setQuizQuestions]=useState([]);
  const [activeQuiz,setActiveQuiz]=useState(null);
@@ -48,7 +51,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
    supabase.from('profiles').select('full_name,preferred_language').eq('id',session.user.id).maybeSingle(),
    supabase.from('enrollments').select('id,course_id,status,enrolled_at').eq('user_id',session.user.id).in('status',['active','approved','completed']).order('enrolled_at',{ascending:false}),
    supabase.from('payment_requests').select('id,course_id,amount,currency,method,status,created_at,admin_note,provider_reference').eq('user_id',session.user.id).order('created_at',{ascending:false}),
-   supabase.from('certificates').select('id,course_id,certificate_code,issued_at').eq('user_id',session.user.id).order('issued_at',{ascending:false}),
+   supabase.from('certificates').select('id,course_id,certificate_code,issued_at,admin_signature').eq('user_id',session.user.id).order('issued_at',{ascending:false}),
    supabase.from('support_tickets').select('id,subject,message,status,priority,created_at,updated_at').eq('user_id',session.user.id).order('created_at',{ascending:false})
   ]);
   if(me.data)setProfile({full_name:me.data.full_name||'',preferred_language:me.data.preferred_language||'ar'});
@@ -59,9 +62,13 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   const c=ids.length?await supabase.from('courses').select('id,slug,title,description,cover_path,level,price_usd,price_dzd').in('id',ids):{data:[],error:null};
   if(c.error)notify(c.error.message);
   const joined=(e.data||[]).map(x=>({...x,course:(c.data||[]).find(y=>y.id===x.course_id)})).filter(x=>x.course);
+  const courseIds=joined.map(x=>x.course_id);
+  if(courseIds.length){const modRes=await supabase.from('course_modules').select('id,course_id').in('course_id',courseIds).eq('is_published',true);const modIds=(modRes.data||[]).map(x=>x.id);const lessonRes=modIds.length?await supabase.from('lessons').select('id,module_id').in('module_id',modIds).eq('is_published',true):{data:[]};const progressRes=await supabase.from('lesson_progress').select('lesson_id').eq('user_id',session.user.id).eq('completed',true);const moduleCourse=Object.fromEntries((modRes.data||[]).map(x=>[x.id,x.course_id]));const counts={};(lessonRes.data||[]).forEach(l=>{const id=moduleCourse[l.module_id];counts[id]??={total:0,done:0};counts[id].total++;if((progressRes.data||[]).some(p=>p.lesson_id===l.id))counts[id].done++;});joined.forEach(x=>{const z=counts[x.course_id]||{total:0,done:0};x.progress_percent=z.total?Math.round(z.done/z.total*100):0;});}
   setEnrollments(joined);
   setRequests((payments.data||[]).map(x=>({...x,course:(c.data||[]).find(y=>y.id===x.course_id)})));
   setCertificates((certs.data||[]).map(x=>({...x,course:(c.data||[]).find(y=>y.id===x.course_id)})));
+  const cr=await supabase.from('certificate_requests').select('id,course_id,status,student_note,admin_note,created_at,reviewed_at').eq('user_id',session.user.id).order('created_at',{ascending:false});
+  if(cr.error)notify(cr.error.message);setCertificateRequests((cr.data||[]).map(x=>({...x,course:(c.data||[]).find(y=>y.id===x.course_id)})));
   if(ticketRes.error)notify(ticketRes.error.message);
   const ticketRows=ticketRes.data||[];setTickets(ticketRows);
   const ticketIds=ticketRows.map(t=>t.id);
@@ -77,7 +84,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   setSavingProfile(false);notify(error?error.message:'تم تحديث بيانات حسابك');
  }
  async function openCourse(item){
-  setSelected(item);setActive(null);setActiveQuiz(null);setQuizAnswers({});setQuizResult(null);setVideoUrl('');setVideoError('');setVideoWatched(false);setVideoWatchSeconds(0);setBusy(true);
+  setSelected(item);setActive(null);setActiveQuiz(null);setQuizAnswers({});setQuizResult(null);setVideoUrl('');setVideoError('');setVideoWatched(false);setVideoWatchSeconds(0);setLastVideoTime(0);setBusy(true);
   const m=await supabase.from('course_modules').select('id,title,description,sort_order').eq('course_id',item.course_id).eq('is_published',true).order('sort_order');
   if(m.error){notify(m.error.message);setBusy(false);return;}
   setModules(m.data||[]);
@@ -141,6 +148,15 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   if(error||!data?.success){notify(data?.error||error?.message||'تعذر تصحيح الاختبار. حاول مجدداً.');return;}
   setQuizResult(data);notify(data.passed?'أحسنت! اجتزت الاختبار بنجاح.':'تم تسجيل نتيجتك. يمكنك المحاولة مجدداً.');
  }
+ async function requestCourseCertificate(){
+  if(!selected?.course_id)return;
+  const {data,error}=await supabase.rpc('request_course_certificate',{p_course_id:selected.course_id,p_student_note:null});
+  if(error){notify(error.message);return;}
+  if(!data?.success){const messages={lessons_not_completed:'أكمل جميع الدروس المنشورة أولاً.',quizzes_not_passed:'يجب اجتياز جميع اختبارات الدورة أولاً.',course_access_required:'يجب أن تكون ملتحقاً بالدورة.'};notify(messages[data?.error]||data?.error||'تعذر إرسال طلب الشهادة');return;}
+  notify(data.status==='approved'?'طلب الشهادة معتمد بالفعل.':'تم إرسال طلب الشهادة إلى المدير للمراجعة والتوقيع.');
+  const cr=await supabase.from('certificate_requests').select('id,course_id,status,student_note,admin_note,created_at,reviewed_at').eq('user_id',session.user.id).order('created_at',{ascending:false});
+  if(!cr.error)setCertificateRequests(cr.data||[]);
+ }
  async function completeLesson(lesson){
   if(lesson.video_provider==='supabase'&&(!videoWatched||videoWatchSeconds<Math.max(1,Math.floor((lesson.duration_seconds||0)*0.9))))return notify('يجب مشاهدة 90٪ على الأقل من الفيديو قبل إكمال الدرس.');
   const {error}=await supabase.from('lesson_progress').upsert({user_id:session.user.id,lesson_id:lesson.id,progress_seconds:Math.max(videoWatchSeconds,lesson.duration_seconds||0),completed:true,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:'user_id,lesson_id'});
@@ -156,7 +172,8 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   const course=escapeHtml(label(cert.course?.title)||'Course');
   const code=escapeHtml(cert.certificate_code);
   const date=escapeHtml(cert.issued_at?new Date(cert.issued_at).toLocaleDateString('ar-DZ'):'—');
-  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة '+code+'</title><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#142943;font-family:Tahoma,Arial,sans-serif}.sheet{height:180mm;border:9px double #159d91;padding:24mm 18mm;text-align:center;background:white;position:relative}.brand{font-weight:bold;letter-spacing:1px;color:#159d91}.title{font-size:38px;margin:24px 0}.name{font-size:32px;color:#159d91;margin:22px 0}.course{font-size:23px}.meta{margin-top:36px;color:#64748b}.code{margin-top:12px;font-size:13px;direction:ltr}</style></head><body><main class="sheet"><div class="brand">ALGERIA CODING ACADEMY</div><h1 class="title">شهادة إتمام دورة</h1><p>تشهد الأكاديمية بأن</p><div class="name">'+student+'</div><p>قد أتم بنجاح المسار التعليمي</p><div class="course">'+course+'</div><div class="meta">تاريخ الإصدار: '+date+'</div><div class="code">Certificate ID: '+code+'</div></main><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
+  const signature=escapeHtml(cert.admin_signature||'إدارة الأكاديمية');
+  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة '+code+'</title><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#142943;font-family:Tahoma,Arial,sans-serif}.sheet{height:180mm;border:9px double #159d91;padding:24mm 18mm;text-align:center;background:white;position:relative}.brand{font-weight:bold;letter-spacing:1px;color:#159d91}.title{font-size:38px;margin:24px 0}.name{font-size:32px;color:#159d91;margin:22px 0}.course{font-size:23px}.meta{margin-top:36px;color:#64748b}.code{margin-top:12px;font-size:13px;direction:ltr}.signature{margin-top:28px;font-weight:bold;color:#142943}</style></head><body><main class="sheet"><div class="brand">ALGERIA CODING ACADEMY</div><h1 class="title">شهادة إتمام دورة</h1><p>تشهد الأكاديمية بأن</p><div class="name">'+student+'</div><p>قد أتم بنجاح المسار التعليمي</p><div class="course">'+course+'</div><div class="meta">تاريخ الإصدار: '+date+'</div><div class="code">Certificate ID: '+code+'</div><div class="signature">التوقيع المعتمد: '+signature+'</div></main><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
   w.document.write(html);w.document.close();
  }
  function go(next){setRoute(next);window.location.hash='#'+next;window.scrollTo({top:0,behavior:'smooth'});}
@@ -165,6 +182,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  const pageTitle={ 'my-courses':'دوراتي','requests':'تتبع طلباتي','learning':'مساحتي التعليمية','account':'حسابي','certificates':'شهاداتي','support':'الدعم الفني'}[currentPage];
 
  return <section className="student-app wrap" dir="rtl">
+  {announcements.filter(a=>a.placement==='student'||a.placement==='both').map(a=><article className='public-announcement student-announcement' key={a.id}>{a.image_url&&<img src={a.image_url} alt=''/>}<div><small>{a.kind==='advertisement'?'إعلان ترويجي':'إعلان الأكاديمية'}</small><h3>{a.title?.ar||a.title}</h3><p>{a.body?.ar||a.body}</p></div>{a.target_url&&<a className='btn outline' href={a.target_url} target='_blank' rel='noreferrer'>اكتشف المزيد</a>}</article>)}
   <div className="student-app-head">
    <div><span className="eyebrow">ALGERIA CODING ACADEMY</span><h1>{pageTitle}</h1><p>{currentPage==='my-courses'?'جميع الدورات التي التحقت بها ومتابعة تقدمك.':currentPage==='requests'?'تابع حالة طلبات التسجيل والدفع خطوة بخطوة.':currentPage==='learning'?'اختر دورتك، شاهد الدروس، وتابع إنجازك.':'إدارة بيانات حسابك التعليمية.'}</p></div>
    <button className="btn ghost" onClick={load}><RefreshCw size={16}/> تحديث البيانات</button>
@@ -182,7 +200,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
    <div className="student-page-title"><div><h2>الدورات المسجل بها</h2><p>الدورات التي تم تفعيلها على حسابك.</p></div><span className="student-count">{enrollments.length} دورة</span></div>
    {busy?<div className="student-empty">جار تحميل دوراتك…</div>:enrollments.length?<div className="student-courses">{enrollments.map(item=><article className="student-course" key={item.id}>
     {item.course.cover_path?<img className="student-course-thumb" src={item.course.cover_path} alt=""/>:<div className="student-course-icon"><BookOpen/></div>}
-    <div className="student-course-info"><span className="eyebrow">{item.course.level||'مسار تعليمي'}</span><h3>{label(item.course.title)}</h3><p>{label(item.course.description)}</p><small>تاريخ الالتحاق: {item.enrolled_at?new Date(item.enrolled_at).toLocaleDateString('ar-DZ'):'—'}</small></div>
+    <div className="student-course-info"><span className="eyebrow">{item.course.level||'مسار تعليمي'}</span><h3>{label(item.course.title)}</h3><p>{label(item.course.description)}</p><small>تاريخ الالتحاق: {item.enrolled_at?new Date(item.enrolled_at).toLocaleDateString('ar-DZ'):'—'}</small><div className='student-course-progress'><div><span>التقدم</span><b>{item.progress_percent||0}%</b></div><div className='progress-line'><span style={{width:(item.progress_percent||0)+'%'}}/></div></div></div>
     <button className="btn primary" onClick={()=>openCourse(item)}>فتح الدورة <ArrowRight size={16}/></button>
    </article>)}</div>:<div className="student-empty"><BookOpen/><b>لا توجد دورات مفعّلة حالياً</b><span>بعد الموافقة على طلبك ستظهر دورتك هنا.</span><a className="btn primary" href="#home">استكشف الدورات</a></div>}
   </div>}
@@ -209,19 +227,22 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
        {active.video_provider&&<div className="lesson-video-frame">
         {active.video_provider==='youtube'&&active.video_asset_id?<iframe key={active.id} src={'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(active.video_asset_id)+'?rel=0&modestbranding=1'} title={label(active.title)} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>:
          active.video_provider==='vimeo'&&active.video_asset_id?<iframe key={active.id} src={'https://player.vimeo.com/video/'+encodeURIComponent(active.video_asset_id)} title={label(active.title)} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen/>:
-         active.video_provider==='supabase'&&videoUrl?<video key={active.id} src={videoUrl} controls playsInline preload="metadata" onTimeUpdate={e=>{const v=e.currentTarget;setVideoWatchSeconds(Math.max(videoWatchSeconds,Math.floor(v.currentTime)));if(v.duration&&v.currentTime>=v.duration*0.9)setVideoWatched(true);}} onEnded={()=>{setVideoWatched(true);setVideoWatchSeconds(Math.max(videoWatchSeconds,active.duration_seconds||0));}}/>:
+         active.video_provider==='supabase'&&videoUrl?<video key={active.id} src={videoUrl} controls playsInline preload="metadata" onTimeUpdate={e=>{const v=e.currentTarget;const delta=Math.max(0,Math.min(2.5,v.currentTime-lastVideoTime));setVideoWatchSeconds(prev=>{const next=prev+delta;if(v.duration&&next>=v.duration*0.9)setVideoWatched(true);return next;});setLastVideoTime(v.currentTime);}} onSeeking={e=>{const v=e.currentTarget;if(v.currentTime>videoWatchSeconds+4){v.currentTime=Math.max(0,videoWatchSeconds);setLastVideoTime(v.currentTime);}}} onEnded={()=>{if(videoWatchSeconds>=Math.max(1,Math.floor((active.duration_seconds||0)*0.9)))setVideoWatched(true);}}/>:
          <div className="video-error">{videoError?<><Lock/><b>تعذر تشغيل الفيديو</b><span>{videoError}</span></>:<><RefreshCw/><b>جار تجهيز الفيديو…</b></>}</div>}
        </div>}
        {label(active.content)&&<div className="lesson-body">{label(active.content)}</div>}
        {active.video_provider==='supabase'&&!videoWatched&&<p className="lesson-watch-hint">شاهد الفيديو حتى 90٪ على الأقل لتفعيل إكمال الدرس. {Math.min(90,Math.round(videoWatchSeconds/Math.max(1,active.duration_seconds||1)*100))}% تمت مشاهدته</p>}{(!active.video_provider||active.video_provider==='supabase')&&<button className="btn primary" onClick={()=>completeLesson(active)} disabled={progress.some(p=>p.lesson_id===active.id&&p.completed)||(active.video_provider==='supabase'&&!videoWatched)}><CheckCircle2 size={16}/>{progress.some(p=>p.lesson_id===active.id&&p.completed)?'أكملت هذا الدرس':active.video_provider==='supabase'?'إكمال الدرس بعد المشاهدة':'تحديد الدرس كمكتمل'}</button>}{['youtube','vimeo'].includes(active.video_provider)&&<p className="lesson-watch-hint">لا يمكن اعتماد مشاهدة الفيديو من مجرد فتحه؛ يلزم ربط مشغل YouTube/Vimeo بتتبع المشاهدة قبل إكمال الدرس.</p>}
       </>:<div className="student-empty"><PlayCircle/><b>اختر درساً من القائمة لبدء التعلم</b><span>سيظهر الفيديو ومحتوى الدرس هنا.</span></div>}</article>
      </div>
+     <CourseEngagement supabase={supabase} session={session} courseId={selected.course_id} notify={notify}/>
+     <div className="certificate-request-action"><div><b>اكتملت الدورة؟</b><small>بعد إكمال جميع الدروس واجتياز كل الاختبارات يمكنك طلب اعتماد الشهادة.</small></div><button className="btn primary" onClick={requestCourseCertificate}>طلب اعتماد الشهادة</button></div>
     </>}
   </div>}
 
 
   {currentPage==='certificates'&&<div className="student-page">
    <div className="student-page-title"><div><h2>شهاداتي</h2><p>الشهادات التي أصدرتها الأكاديمية لحسابك.</p></div><span className="student-count">{certificates.length} شهادة</span></div>
+   {certificateRequests.length>0&&<div className="request-list certificate-pending-list">{certificateRequests.map(req=><article className="request-card" key={req.id}><div className="request-card-main"><div className="request-icon"><Award/></div><div><b>{label(req.course?.title)||'طلب شهادة'}</b><small>طلب الشهادة · {req.status==='pending'?'بانتظار اعتماد المدير':req.status==='approved'?'تم الاعتماد والتوقيع':'مرفوض'}{req.admin_note?' · '+req.admin_note:''}</small></div></div><span className={'request-status '+(req.status==='approved'?'ok':req.status==='rejected'?'bad':'pending')}>{req.status==='pending'?'قيد المراجعة':req.status==='approved'?'معتمد':'مرفوض'}</span></article>)}</div>}
    {certificates.length?<div className="request-list">{certificates.map(cert=><article className="request-card" key={cert.id}>
     <div className="request-card-main"><div className="request-icon"><Award/></div><div><b>{label(cert.course?.title)||'شهادة دورة تعليمية'}</b><small>رقم الشهادة: {cert.certificate_code}</small></div></div>
     <div className="request-card-side"><span className="request-status ok">معتمدة</span><small>{cert.issued_at?new Date(cert.issued_at).toLocaleDateString('ar-DZ'):'—'}</small></div>
