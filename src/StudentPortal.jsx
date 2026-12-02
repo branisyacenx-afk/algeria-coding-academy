@@ -29,6 +29,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  const [videoWatched,setVideoWatched]=useState(false);
  const [videoWatchSeconds,setVideoWatchSeconds]=useState(0);
  const [lastVideoTime,setLastVideoTime]=useState(0);
+ const [videoDuration,setVideoDuration]=useState(0);
  const [quizzes,setQuizzes]=useState([]);
  const [quizQuestions,setQuizQuestions]=useState([]);
  const [activeQuiz,setActiveQuiz]=useState(null);
@@ -84,7 +85,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   setSavingProfile(false);notify(error?error.message:'تم تحديث بيانات حسابك');
  }
  async function openCourse(item){
-  setSelected(item);setActive(null);setActiveQuiz(null);setQuizAnswers({});setQuizResult(null);setVideoUrl('');setVideoError('');setVideoWatched(false);setVideoWatchSeconds(0);setLastVideoTime(0);setBusy(true);
+  setSelected(item);setActive(null);setActiveQuiz(null);setQuizAnswers({});setQuizResult(null);setVideoUrl('');setVideoError('');setVideoWatched(false);setVideoWatchSeconds(0);setLastVideoTime(0);setVideoDuration(0);setBusy(true);
   const m=await supabase.from('course_modules').select('id,title,description,sort_order').eq('course_id',item.course_id).eq('is_published',true).order('sort_order');
   if(m.error){notify(m.error.message);setBusy(false);return;}
   setModules(m.data||[]);
@@ -158,10 +159,10 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   if(!cr.error)setCertificateRequests(cr.data||[]);
  }
  async function completeLesson(lesson){
-  if(lesson.video_provider==='supabase'&&(!videoWatched||videoWatchSeconds<Math.max(1,Math.floor((lesson.duration_seconds||0)*0.9))))return notify('يجب مشاهدة 90٪ على الأقل من الفيديو قبل إكمال الدرس.');
-  const {error}=await supabase.from('lesson_progress').upsert({user_id:session.user.id,lesson_id:lesson.id,progress_seconds:Math.max(videoWatchSeconds,lesson.duration_seconds||0),completed:true,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:'user_id,lesson_id'});
+  if(lesson.video_provider==='supabase'&&(!videoWatched||videoWatchSeconds<Math.max(1,Math.floor((videoDuration||lesson.duration_seconds||0)*0.95)-2)))return notify('يجب مشاهدة الفيديو حتى نهايته قبل إكمال الدرس.');
+  const {error}=await supabase.from('lesson_progress').upsert({user_id:session.user.id,lesson_id:lesson.id,progress_seconds:lesson.video_provider==='supabase'?Math.floor(videoWatchSeconds):Math.max(0,lesson.duration_seconds||0),completed:true,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:'user_id,lesson_id'});
   if(error)notify(error.message);
-  else{setProgress(v=>[...v.filter(x=>x.lesson_id!==lesson.id),{lesson_id:lesson.id,completed:true}]);notify('تم تسجيل إكمال الدرس');}
+  else{const nextProgress=[...progress.filter(x=>x.lesson_id!==lesson.id),{lesson_id:lesson.id,completed:true}];setProgress(nextProgress);const percent=lessons.length?Math.round(lessons.filter(l=>nextProgress.some(p=>p.lesson_id===l.id&&p.completed)).length/lessons.length*100):0;setEnrollments(v=>v.map(x=>x.course_id===selected?.course_id?{...x,progress_percent:percent}:x));notify('تم تسجيل إكمال الدرس');}
  }
 
  function printCertificate(cert){
@@ -227,11 +228,11 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
        {active.video_provider&&<div className="lesson-video-frame">
         {active.video_provider==='youtube'&&active.video_asset_id?<iframe key={active.id} src={'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(active.video_asset_id)+'?rel=0&modestbranding=1'} title={label(active.title)} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>:
          active.video_provider==='vimeo'&&active.video_asset_id?<iframe key={active.id} src={'https://player.vimeo.com/video/'+encodeURIComponent(active.video_asset_id)} title={label(active.title)} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen/>:
-         active.video_provider==='supabase'&&videoUrl?<video key={active.id} src={videoUrl} controls playsInline preload="metadata" onTimeUpdate={e=>{const v=e.currentTarget;const delta=Math.max(0,Math.min(2.5,v.currentTime-lastVideoTime));setVideoWatchSeconds(prev=>{const next=prev+delta;if(v.duration&&next>=v.duration*0.9)setVideoWatched(true);return next;});setLastVideoTime(v.currentTime);}} onSeeking={e=>{const v=e.currentTarget;if(v.currentTime>videoWatchSeconds+4){v.currentTime=Math.max(0,videoWatchSeconds);setLastVideoTime(v.currentTime);}}} onEnded={()=>{if(videoWatchSeconds>=Math.max(1,Math.floor((active.duration_seconds||0)*0.9)))setVideoWatched(true);}}/>:
+         active.video_provider==='supabase'&&videoUrl?<video key={active.id} src={videoUrl} controls playsInline preload="metadata" onTimeUpdate={e=>{const v=e.currentTarget;const delta=Math.max(0,Math.min(2.5,v.currentTime-lastVideoTime));setVideoWatchSeconds(prev=>{const next=prev+delta;if(v.duration)setVideoDuration(Math.floor(v.duration));return next;});setLastVideoTime(v.currentTime);}} onSeeking={e=>{const v=e.currentTarget;if(v.currentTime>videoWatchSeconds+4){v.currentTime=Math.max(0,videoWatchSeconds);setLastVideoTime(v.currentTime);}}} onLoadedMetadata={e=>setVideoDuration(Math.floor(e.currentTarget.duration||0))} onEnded={()=>{const duration=videoDuration||active.duration_seconds||0;if(duration>0&&videoWatchSeconds>=Math.max(1,Math.floor(duration*0.95)-2))setVideoWatched(true);}}/>:
          <div className="video-error">{videoError?<><Lock/><b>تعذر تشغيل الفيديو</b><span>{videoError}</span></>:<><RefreshCw/><b>جار تجهيز الفيديو…</b></>}</div>}
        </div>}
        {label(active.content)&&<div className="lesson-body">{label(active.content)}</div>}
-       {active.video_provider==='supabase'&&!videoWatched&&<p className="lesson-watch-hint">شاهد الفيديو حتى 90٪ على الأقل لتفعيل إكمال الدرس. {Math.min(90,Math.round(videoWatchSeconds/Math.max(1,active.duration_seconds||1)*100))}% تمت مشاهدته</p>}{(!active.video_provider||active.video_provider==='supabase')&&<button className="btn primary" onClick={()=>completeLesson(active)} disabled={progress.some(p=>p.lesson_id===active.id&&p.completed)||(active.video_provider==='supabase'&&!videoWatched)}><CheckCircle2 size={16}/>{progress.some(p=>p.lesson_id===active.id&&p.completed)?'أكملت هذا الدرس':active.video_provider==='supabase'?'إكمال الدرس بعد المشاهدة':'تحديد الدرس كمكتمل'}</button>}{['youtube','vimeo'].includes(active.video_provider)&&<p className="lesson-watch-hint">لا يمكن اعتماد مشاهدة الفيديو من مجرد فتحه؛ يلزم ربط مشغل YouTube/Vimeo بتتبع المشاهدة قبل إكمال الدرس.</p>}
+       {active.video_provider==='supabase'&&!videoWatched&&<p className="lesson-watch-hint">شاهد الفيديو حتى نهايته لتفعيل إكمال الدرس. {Math.min(100,Math.round(videoWatchSeconds/Math.max(1,videoDuration||active.duration_seconds||1)*100))}% تمت مشاهدته</p>}{(!active.video_provider||active.video_provider==='supabase')&&<button className="btn primary" onClick={()=>completeLesson(active)} disabled={progress.some(p=>p.lesson_id===active.id&&p.completed)||(active.video_provider==='supabase'&&!videoWatched)}><CheckCircle2 size={16}/>{progress.some(p=>p.lesson_id===active.id&&p.completed)?'أكملت هذا الدرس':active.video_provider==='supabase'?'إكمال الدرس بعد المشاهدة':'تحديد الدرس كمكتمل'}</button>}{['youtube','vimeo'].includes(active.video_provider)&&<p className="lesson-watch-hint">لا يمكن اعتماد مشاهدة الفيديو من مجرد فتحه؛ يلزم ربط مشغل YouTube/Vimeo بتتبع المشاهدة قبل إكمال الدرس.</p>}
       </>:<div className="student-empty"><PlayCircle/><b>اختر درساً من القائمة لبدء التعلم</b><span>سيظهر الفيديو ومحتوى الدرس هنا.</span></div>}</article>
      </div>
      <CourseEngagement supabase={supabase} session={session} courseId={selected.course_id} notify={notify}/>
