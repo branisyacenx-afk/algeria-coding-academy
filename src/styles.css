@@ -341,3 +341,45 @@
 .coupon-apply-box{padding:15px;border:1px dashed var(--cyan,#19b9aa);border-radius:14px;background:#f5fbfa;margin-bottom:16px}.coupon-apply-box>div{display:flex;gap:8px;margin-top:9px}.coupon-apply-box input{min-width:0;flex:1;padding:11px;border:1px solid #cbd5e1;border-radius:9px}.coupon-success{display:block;color:#0b806f;margin-top:8px}.public-announcements{display:grid;gap:12px;margin-top:18px}.public-announcement{display:flex;align-items:center;gap:16px;padding:16px;border-radius:16px;border:1px solid var(--line,#dce5ed);background:#fff}.public-announcement img{width:120px;height:90px;object-fit:cover;border-radius:10px}.public-announcement h3{margin:4px 0}.public-announcement p{margin:0;color:var(--muted,#64748b)}.public-announcement small{color:var(--cyan,#159d91)}@media(max-width:650px){.public-announcement{align-items:stretch;flex-direction:column}.public-announcement img{width:100%;height:150px}.coupon-apply-box>div{flex-direction:column}}
 
 .engagement-react{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line,#dce5ed);background:#fff;color:#536477;border-radius:999px;padding:7px 12px;cursor:pointer;font:inherit;font-size:13px}.engagement-react.active{color:#0b806f;background:#e8f7f4;border-color:#9bd8ce}.student-course-progress{margin-top:10px;max-width:360px}.student-course-progress>div:first-child{display:flex;justify-content:space-between;font-size:12px;color:var(--muted,#64748b);margin-bottom:5px}.student-course-progress .progress-line{height:6px;border-radius:99px;background:#e6edf2;overflow:hidden}.student-course-progress .progress-line span{display:block;height:100%;background:var(--cyan,#19b9aa);border-radius:99px}.student-announcement{margin-bottom:14px}
+
+
+/* Academy student engagement: consistent dark palette, legible Arabic and clean mobile layout */
+.engagement-panel{background:linear-gradient(145deg,#10243a,#0b1b2e)!important;border:1px solid rgba(148,176,202,.2)!important;color:#edf5ff!important;padding:clamp(14px,2.5vw,24px)!important;gap:20px!important;overflow:hidden}
+.engagement-heading{align-items:flex-start!important;flex-wrap:wrap!important}
+.engagement-heading h3{color:#f2f7fc!important;font-size:clamp(16px,2vw,20px)!important;line-height:1.55}
+.engagement-heading>span,.engagement-heading>b{color:#a9bbcd!important;font-weight:600}
+.engagement-form{background:#142a43!important;border:1px solid rgba(148,176,202,.16)!important;padding:clamp(13px,2.2vw,20px)!important;gap:12px!important;color:#edf5ff!important}
+.engagement-form h4{color:#eaf3fb!important;font-size:14px;line-height:1.7}
+.engagement-form input,.engagement-form textarea,.engagement-form select,.engagement-comment-form input{background:#08192b!important;color:#f3f7fb!important;border:1px solid rgba(148,176,202,.28)!important;border-radius:12px!important;min-width:0;box-sizing:border-box;font-size:14px!important;line-height:1.7}
+.engagement-form input::placeholder,.engagement-form textarea::placeholder,.engagement-comment-form input::placeholder{color:#91a5b9!important;opacity:1}
+.engagement-form select option{background:#10243a;color:#f3f7fb}
+.engagement-form textarea{min-height:112px;resize:vertical}
+.engagement-form .btn{width:100%;min-height:48px;justify-content:center}
+.engagement-posts{display:grid;gap:12px;min-width:0}
+.engagement-post{background:#122840!important;border:1px solid rgba(148,176,202,.2)!important;border-radius:15px!important;padding:clamp(13px,2vw,18px)!important;margin:0!important;min-width:0;overflow-wrap:anywhere}
+.engagement-post h4{color:#f0f6fc!important;line-height:1.65}
+.engagement-post>p{color:#c3d1df!important;line-height:1.9;overflow-wrap:anywhere}
+.engagement-post-meta{color:#9db1c5!important;gap:10px;flex-wrap:wrap}
+.engagement-comments{border-right-color:#38bfb0!important;margin-top:12px}
+.engagement-comments p{color:#c6d4e1!important;line-height:1.8}
+.engagement-comment-form{min-width:0;flex-wrap:wrap}
+.engagement-comment-form input{flex:1 1 180px}
+.engagement-react{background:#0b1d30!important;color:#c4d5e5!important;border-color:rgba(148,176,202,.24)!important}
+.engagement-react.active{background:rgba(43,190,171,.14)!important;color:#72dfd0!important;border-color:rgba(75,210,190,.45)!important}
+.engagement-empty{color:#a9bbcd!important;line-height:1.9;padding:20px 10px!important}
+.review-heading{border-color:rgba(148,176,202,.2)!important}
+.rating-picker{justify-content:flex-start;gap:8px}
+.rating-picker button{font-size:32px;color:#71859a!important;padding:3px 5px}
+.rating-picker button.chosen{color:#f0bd4f!important}
+.engagement-reviews article{border-color:rgba(148,176,202,.16)!important}
+.engagement-reviews article p{color:#c5d3e0;line-height:1.8}
+.engagement-reviews article small{color:#92a9bf!important}
+.certificate-request-action,.certificate-progress-note{background:#10243a;border:1px solid rgba(148,176,202,.22);border-radius:16px;padding:18px;margin-top:18px;color:#eef5fb;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.certificate-request-action small,.certificate-progress-note small{display:block;color:#a9bbcd;line-height:1.8;margin-top:6px}
+.certificate-state{padding:10px 13px;border-radius:10px;font-weight:800;font-size:13px}
+.certificate-state.pending{color:#f3d58a;background:rgba(216,165,62,.12);border:1px solid rgba(216,165,62,.25)}
+.certificate-progress-note{display:grid;justify-content:stretch;gap:7px}
+.certificate-progress-note>b{color:#f0f6fc}
+.certificate-progress-note>span{color:#c4d4e3;font-size:13px}
+.certificate-progress-note.success{border-color:rgba(65,200,158,.35);background:rgba(31,130,104,.12)}
+@media(max-width:650px){.engagement-panel{padding:13px!important;border-radius:16px!important}.engagement-heading{display:grid;grid-template-columns:1fr;gap:6px}.engagement-form{padding:12px!important}.engagement-post{padding:13px!important}.engagement-comment-form{display:grid;grid-template-columns:1fr}.engagement-comment-form .btn{width:100%;justify-content:center}.certificate-request-action{align-items:stretch;flex-direction:column}.certificate-request-action .btn{width:100%;justify-content:center}}
