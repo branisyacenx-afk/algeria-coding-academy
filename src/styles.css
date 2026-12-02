@@ -383,3 +383,11 @@
 .certificate-progress-note>span{color:#c4d4e3;font-size:13px}
 .certificate-progress-note.success{border-color:rgba(65,200,158,.35);background:rgba(31,130,104,.12)}
 @media(max-width:650px){.engagement-panel{padding:13px!important;border-radius:16px!important}.engagement-heading{display:grid;grid-template-columns:1fr;gap:6px}.engagement-form{padding:12px!important}.engagement-post{padding:13px!important}.engagement-comment-form{display:grid;grid-template-columns:1fr}.engagement-comment-form .btn{width:100%;justify-content:center}.certificate-request-action{align-items:stretch;flex-direction:column}.certificate-request-action .btn{width:100%;justify-content:center}}
+
+/* Checkout coupon area follows the academy dark theme */
+.coupon-apply-box{background:#10243a!important;border:1px dashed rgba(69,205,188,.5)!important;color:#edf5fb!important}
+.coupon-apply-box label,.coupon-apply-box b,.coupon-apply-box strong{color:#eaf4fb!important}
+.coupon-apply-box input{background:#08192b!important;color:#f3f7fb!important;border:1px solid rgba(148,176,202,.3)!important;min-height:46px;box-sizing:border-box}
+.coupon-apply-box input::placeholder{color:#91a5b9!important;opacity:1}
+.coupon-apply-box .btn{min-height:44px;justify-content:center}
+.coupon-success{color:#72dfc8!important}
