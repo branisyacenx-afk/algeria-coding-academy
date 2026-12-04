@@ -7,8 +7,13 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#081426",
   "theme_color": "#081426",
+  "categories": [
+    "education",
+    "learning"
+  ],
   "icons": [
     {
       "src": "/logo.svg",
