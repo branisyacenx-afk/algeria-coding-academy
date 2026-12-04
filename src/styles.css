@@ -391,3 +391,48 @@
 .coupon-apply-box input::placeholder{color:#91a5b9!important;opacity:1}
 .coupon-apply-box .btn{min-height:44px;justify-content:center}
 .coupon-success{color:#72dfc8!important}
+
+
+/* Public announcement cards: enforce readable contrast on the dark academy theme */
+.public-announcements{gap:14px}
+.public-announcement{
+  background:linear-gradient(135deg,#142d49 0%,#10243b 100%)!important;
+  border:1px solid rgba(84,217,195,.28)!important;
+  color:#f3f7fc!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.18);
+}
+.public-announcement>div{min-width:0}
+.public-announcement small{
+  display:inline-flex;
+  color:#63dfca!important;
+  font-weight:700;
+  font-size:12px;
+  line-height:1.7;
+}
+.public-announcement h3{
+  color:#ffffff!important;
+  font-size:clamp(16px,2.2vw,21px);
+  line-height:1.65;
+  font-weight:800;
+}
+.public-announcement p{
+  color:#c8d6e5!important;
+  font-size:clamp(13px,1.8vw,16px);
+  line-height:2;
+}
+.public-announcement .btn{
+  flex:0 0 auto;
+  border-color:rgba(112,165,255,.5);
+  color:#eaf2ff;
+}
+.public-announcement .btn:hover{background:rgba(112,165,255,.12)}
+.public-announcement img{border:1px solid rgba(255,255,255,.12)}
+/* Keep supporting copy legible without weakening the dark visual identity */
+.stats small,.section-head p,.section>p{color:#aebed1}
+.course p,.feature-grid p{color:#bdcbdc}
+@media(max-width:650px){
+  .public-announcement{padding:15px}
+  .public-announcement h3{font-size:16px}
+  .public-announcement p{font-size:13px;line-height:1.9}
+  .public-announcement .btn{width:100%;justify-content:center}
+}
