@@ -96,12 +96,12 @@ function staticSeoPages() {
         const path = page.path ? '/' + page.path : '/';
         const url = 'https://algeria-academy.vercel.app' + path;
         let html = base;
-        html = html.replace(/<title>[^<]*<\\/title>/, '<title>' + page.title + '</title>');
-        html = html.replace(/<meta name="description" content="[^"]*"\\s*\\/>/, '<meta name="description" content="' + page.description + '" />');
-        html = html.replace(/<link rel="canonical" href="[^"]*"\\s*\\/>/, '<link rel="canonical" href="' + url + '" />');
-        html = html.replace(/<meta property="og:title" content="[^"]*"\\s*\\/>/, '<meta property="og:title" content="' + page.title + '" />');
-        html = html.replace(/<meta property="og:description" content="[^"]*"\\s*\\/>/, '<meta property="og:description" content="' + page.description + '" />');
-        html = html.replace(/<meta property="og:url" content="[^"]*"\\s*\\/>/, '<meta property="og:url" content="' + url + '" />');
+        html = html.replace('<title>Algeria Coding Academy | أكاديمية تعليم البرمجة</title>', '<title>' + page.title + '</title>');
+        html = html.replace('<meta name="description" content="Algeria Coding Academy — أكاديمية جزائرية لتعلم البرمجة وتطوير الويب وPython والمهارات الرقمية عبر دورات عملية، دروس فيديو واختبارات وشهادات." />', '<meta name="description" content="' + page.description + '" />');
+        html = html.replace('<link rel="canonical" href="https://algeria-academy.vercel.app/" />', '<link rel="canonical" href="' + url + '" />');
+        html = html.replace('<meta property="og:title" content="Algeria Coding Academy | تعلم البرمجة من الصفر إلى الاحتراف" />', '<meta property="og:title" content="' + page.title + '" />');
+        html = html.replace('<meta property="og:description" content="تعلم البرمجة والمهارات الرقمية عبر مسارات عملية ودروس منظمة." />', '<meta property="og:description" content="' + page.description + '" />');
+        html = html.replace('<meta property="og:url" content="https://algeria-academy.vercel.app/" />', '<meta property="og:url" content="' + url + '" />');
         html = html.replace('<div id="root"></div>', '<div id="root">' + seoShell(page) + '</div>');
         const destination = page.path
           ? join(process.cwd(), 'dist', page.path, 'index.html')
