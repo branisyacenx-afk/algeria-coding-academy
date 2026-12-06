@@ -18,19 +18,19 @@ function staticSeoPages() {
       const base = await readFile(join(process.cwd(), 'dist/index.html'), 'utf8');
       for (const page of seoPages) {
         const url = 'https://algeria-academy.vercel.app/' + page.path;
-        let html = base.replace(/<title>[^<]*<\\/title>/, '<title>' + page.title + '</title>');
-        html = html.replace(/<meta name="description" content="[^"]*"\\s*\\/>/, '<meta name="description" content="' + page.description + '" />');
-        html = html.replace(/<link rel="canonical" href="[^"]*"\\s*\\/>/, '<link rel="canonical" href="' + url + '" />');
-        html = html.replace(/<meta property="og:title" content="[^"]*"\\s*\\/>/, '<meta property="og:title" content="' + page.title + '" />');
-        html = html.replace(/<meta property="og:description" content="[^"]*"\\s*\\/>/, '<meta property="og:description" content="' + page.description + '" />');
-        html = html.replace(/<meta property="og:url" content="[^"]*"\\s*\\/>/, '<meta property="og:url" content="' + url + '" />');
-        await mkdir(dirname(join(process.cwd(), 'dist', page.path, 'index.html')), { recursive: true });
-        await writeFile(join(process.cwd(), 'dist', page.path, 'index.html'), html, 'utf8');
+        let html = base;
+        html = html.replace('<title>Algeria Coding Academy | أكاديمية تعليم البرمجة</title>', '<title>' + page.title + '</title>');
+        html = html.replace('<meta name="description" content="Algeria Coding Academy — أكاديمية جزائرية لتعلم البرمجة وتطوير الويب وPython والمهارات الرقمية عبر دورات عملية، دروس فيديو واختبارات وشهادات." />', '<meta name="description" content="' + page.description + '" />');
+        html = html.replace('<link rel="canonical" href="https://algeria-academy.vercel.app/" />', '<link rel="canonical" href="' + url + '" />');
+        html = html.replace('<meta property="og:title" content="Algeria Coding Academy | تعلم البرمجة من الصفر إلى الاحتراف" />', '<meta property="og:title" content="' + page.title + '" />');
+        html = html.replace('<meta property="og:description" content="تعلم البرمجة والمهارات الرقمية عبر مسارات عملية ودروس منظمة." />', '<meta property="og:description" content="' + page.description + '" />');
+        html = html.replace('<meta property="og:url" content="https://algeria-academy.vercel.app/" />', '<meta property="og:url" content="' + url + '" />');
+        const destination = join(process.cwd(), 'dist', page.path, 'index.html');
+        await mkdir(dirname(destination), { recursive: true });
+        await writeFile(destination, html, 'utf8');
       }
     }
   };
 }
 
-export default defineConfig({
-  plugins: [react(), staticSeoPages()]
-});
+export default defineConfig({ plugins: [react(), staticSeoPages()] });
