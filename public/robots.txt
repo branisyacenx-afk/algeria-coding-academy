@@ -1,3 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /student
 Sitemap: https://algeria-academy.vercel.app/sitemap.xml

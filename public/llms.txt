@@ -1,0 +1,13 @@
+# Algeria Coding Academy
+
+> أكاديمية تعليمية رقمية تنطلق من الجزائر لتقديم دورات عملية في البرمجة والمهارات الرقمية.
+
+- الموقع الرسمي: https://algeria-academy.vercel.app/
+- لغة المحتوى الأساسية: العربية، مع دعم الفرنسية والإنجليزية في المنصة.
+- الدورات: https://algeria-academy.vercel.app/courses
+- مميزات المنصة: https://algeria-academy.vercel.app/features
+- عن الأكاديمية: https://algeria-academy.vercel.app/about
+- سياسة الخصوصية: https://algeria-academy.vercel.app/privacy
+- خريطة الموقع: https://algeria-academy.vercel.app/sitemap.xml
+
+تعرض صفحة الدورات الدورات المنشورة والمتاحة وقت الزيارة. لا تفترض وجود دورة أو سعر أو اعتماد غير معلن على الموقع.
