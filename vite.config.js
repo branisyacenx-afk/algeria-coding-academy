@@ -137,6 +137,8 @@ function staticSeoPages() {
         html = html.replace(/<meta property="og:title" content="[^"]*" \/>/, '<meta property="og:title" content="' + page.title + '" />');
         html = html.replace(/<meta property="og:description" content="[^"]*" \/>/, '<meta property="og:description" content="' + page.description + '" />');
         html = html.replace(/<meta property="og:url" content="[^"]*" \/>/, '<meta property="og:url" content="' + url + '" />');
+        html = html.replace(/<meta name="twitter:title" content="[^"]*" \/>/, '<meta name="twitter:title" content="' + page.title + '" />');
+        html = html.replace(/<meta name="twitter:description" content="[^"]*" \/>/, '<meta name="twitter:description" content="' + page.description + '" />');
         html = html.replace(/<div id="root">[\s\S]*?<\/div>/, '<div id="root">' + seoShell(page) + '</div>');
         const pageSchema = { '@context': 'https://schema.org', '@graph': [
           { '@type': 'EducationalOrganization', '@id': 'https://algeria-academy.vercel.app/#academy', name: 'Algeria Coding Academy', url: 'https://algeria-academy.vercel.app/', logo: 'https://algeria-academy.vercel.app/logo.svg', areaServed: ['Algeria', 'Worldwide'], availableLanguage: ['Arabic', 'French', 'English'] },
