@@ -137,13 +137,13 @@ function staticSeoPages() {
         html = html.replace(/<meta property="og:title" content="[^"]*" \/>/, '<meta property="og:title" content="' + page.title + '" />');
         html = html.replace(/<meta property="og:description" content="[^"]*" \/>/, '<meta property="og:description" content="' + page.description + '" />');
         html = html.replace(/<meta property="og:url" content="[^"]*" \/>/, '<meta property="og:url" content="' + url + '" />');
-        html = html.replace(/<div id="root">[\\s\\S]*?<\\/div>/, '<div id="root">' + seoShell(page) + '</div>');
+        html = html.replace(/<div id="root">[\s\S]*?<\/div>/, '<div id="root">' + seoShell(page) + '</div>');
         const pageSchema = { '@context': 'https://schema.org', '@graph': [
           { '@type': 'EducationalOrganization', '@id': 'https://algeria-academy.vercel.app/#academy', name: 'Algeria Coding Academy', url: 'https://algeria-academy.vercel.app/', logo: 'https://algeria-academy.vercel.app/logo.svg', areaServed: ['Algeria', 'Worldwide'], availableLanguage: ['Arabic', 'French', 'English'] },
           { '@type': 'WebSite', '@id': 'https://algeria-academy.vercel.app/#website', url: 'https://algeria-academy.vercel.app/', name: 'Algeria Coding Academy', publisher: { '@id': 'https://algeria-academy.vercel.app/#academy' }, inLanguage: 'ar-DZ' },
           { '@type': 'WebPage', '@id': url + '#webpage', url, name: page.title, description: page.description, isPartOf: { '@id': 'https://algeria-academy.vercel.app/#website' }, inLanguage: 'ar-DZ' }
         ] };
-        html = html.replace(/<script type="application\\/ld\\+json">[\\s\\S]*?<\\/script>/, '<script type="application/ld+json">' + JSON.stringify(pageSchema) + '</script>');
+        html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '<script type="application/ld+json">' + JSON.stringify(pageSchema) + '</script>');
         const destination = page.path
           ? join(process.cwd(), 'dist', page.path, 'index.html')
           : join(process.cwd(), 'dist', 'index.html');
