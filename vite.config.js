@@ -132,12 +132,18 @@ function staticSeoPages() {
         const url = 'https://algeria-academy.vercel.app' + path;
         let html = base;
         html = html.replace('<title>Algeria Coding Academy | أكاديمية تعليم البرمجة</title>', '<title>' + page.title + '</title>');
-        html = html.replace('<meta name="description" content="Algeria Coding Academy — أكاديمية جزائرية لتعلم البرمجة وتطوير الويب وPython والمهارات الرقمية عبر دورات عملية، دروس فيديو واختبارات وشهادات." />', '<meta name="description" content="' + page.description + '" />');
-        html = html.replace('<link rel="canonical" href="https://algeria-academy.vercel.app/" />', '<link rel="canonical" href="' + url + '" />');
-        html = html.replace('<meta property="og:title" content="Algeria Coding Academy | تعلم البرمجة من الصفر إلى الاحتراف" />', '<meta property="og:title" content="' + page.title + '" />');
-        html = html.replace('<meta property="og:description" content="تعلم البرمجة والمهارات الرقمية عبر مسارات عملية ودروس منظمة." />', '<meta property="og:description" content="' + page.description + '" />');
-        html = html.replace('<meta property="og:url" content="https://algeria-academy.vercel.app/" />', '<meta property="og:url" content="' + url + '" />');
-        html = html.replace('<div id="root"></div>', '<div id="root">' + seoShell(page) + '</div>');
+        html = html.replace(/<meta name="description" content="[^"]*" \/>/, '<meta name="description" content="' + page.description + '" />');
+        html = html.replace(/<link rel="canonical" href="[^"]*" \/>/, '<link rel="canonical" href="' + url + '" />');
+        html = html.replace(/<meta property="og:title" content="[^"]*" \/>/, '<meta property="og:title" content="' + page.title + '" />');
+        html = html.replace(/<meta property="og:description" content="[^"]*" \/>/, '<meta property="og:description" content="' + page.description + '" />');
+        html = html.replace(/<meta property="og:url" content="[^"]*" \/>/, '<meta property="og:url" content="' + url + '" />');
+        html = html.replace(/<div id="root">[\\s\\S]*?<\\/div>/, '<div id="root">' + seoShell(page) + '</div>');
+        const pageSchema = { '@context': 'https://schema.org', '@graph': [
+          { '@type': 'EducationalOrganization', '@id': 'https://algeria-academy.vercel.app/#academy', name: 'Algeria Coding Academy', url: 'https://algeria-academy.vercel.app/', logo: 'https://algeria-academy.vercel.app/logo.svg', areaServed: ['Algeria', 'Worldwide'], availableLanguage: ['Arabic', 'French', 'English'] },
+          { '@type': 'WebSite', '@id': 'https://algeria-academy.vercel.app/#website', url: 'https://algeria-academy.vercel.app/', name: 'Algeria Coding Academy', publisher: { '@id': 'https://algeria-academy.vercel.app/#academy' }, inLanguage: 'ar-DZ' },
+          { '@type': 'WebPage', '@id': url + '#webpage', url, name: page.title, description: page.description, isPartOf: { '@id': 'https://algeria-academy.vercel.app/#website' }, inLanguage: 'ar-DZ' }
+        ] };
+        html = html.replace(/<script type="application\\/ld\\+json">[\\s\\S]*?<\\/script>/, '<script type="application/ld+json">' + JSON.stringify(pageSchema) + '</script>');
         const destination = page.path
           ? join(process.cwd(), 'dist', page.path, 'index.html')
           : join(process.cwd(), 'dist', 'index.html');
