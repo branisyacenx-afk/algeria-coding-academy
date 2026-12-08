@@ -477,3 +477,41 @@ img{max-width:100%;height:auto}
  .hero-actions .btn{width:100%;justify-content:center}
  .student-app-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Dedicated app installation page */
+.install-page{padding-top:58px;padding-bottom:82px}
+.install-page .public-content{max-width:900px;margin-inline:auto}
+.install-page h1{font-size:clamp(34px,5vw,54px);letter-spacing:-1px}
+.install-page .public-lead{max-width:760px}
+.install-hero-card{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:34px 0 22px;padding:22px;border:1px solid #6b9dff35;border-radius:20px;background:linear-gradient(120deg,#122c46,#102039 70%,#103b46)}
+.install-app-icon{width:70px;height:70px;display:grid;place-items:center;border-radius:18px;background:#fff0;border:1px solid #ffffff22;flex:0 0 auto}
+.install-app-icon img{width:54px;height:54px}
+.install-hero-card>div:nth-child(2){display:grid;gap:5px;flex:1;min-width:180px}
+.install-hero-card>div:nth-child(2)>b{font:800 16px Manrope,sans-serif;color:#f2f7ff}
+.install-hero-card>div:nth-child(2)>span{font:12px Manrope,sans-serif;color:var(--cyan)}
+.install-hero-card>div:nth-child(2)>small{font-size:12px;color:var(--muted)}
+.install-direct-btn{min-height:46px;padding-inline:22px;white-space:nowrap}
+.install-benefits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0 48px}
+.install-benefits article,.install-step-card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#12243c,#0d1b2d);padding:20px}
+.install-benefits b{color:var(--cyan);font-size:14px}
+.install-benefits p,.install-step-card p{color:var(--muted);font-size:13px;line-height:1.95;margin:9px 0 0}
+.install-instructions>h2{font-size:25px;margin-bottom:20px}
+.install-step-card{display:flex;align-items:flex-start;gap:16px;margin:13px 0}
+.install-step-number{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:#45d5bd18;color:var(--cyan);font:800 13px Manrope}
+.install-step-card h3{margin:2px 0 8px;font-size:17px}
+.install-step-card small{display:block;margin-top:12px;color:#dfbd78;line-height:1.8}
+.install-help{margin-top:25px;padding:22px;border-radius:16px;border:1px dashed #6d8ba966;background:#ffffff05}
+.install-help>b{color:#dfbd78}
+.install-help p{color:var(--muted);font-size:13px;line-height:1.9}
+.install-help a{display:inline-flex;margin-top:8px;color:var(--cyan);font-weight:700}
+@media(max-width:700px){
+.install-page{padding-top:36px;padding-bottom:55px}
+.install-page h1{font-size:34px;line-height:1.35}
+.install-hero-card{gap:13px;padding:17px}
+.install-direct-btn{width:100%}
+.install-benefits{grid-template-columns:1fr;gap:10px;margin-bottom:34px}
+.install-benefits article{padding:16px}
+.install-step-card{padding:16px;gap:12px}
+.install-step-card h3{font-size:15px}
+.install-step-card p{font-size:12px}
+}
