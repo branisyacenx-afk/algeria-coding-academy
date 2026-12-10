@@ -1,10 +1,12 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import CourseEngagement from './CourseEngagement.jsx';
 import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock,ArrowRight,Wallet,Home,Video,FileText,ClipboardList,Award,LifeBuoy} from 'lucide-react';
 
 const label=v=>typeof v==='string'?v:(v?.ar||v?.fr||v?.en||'');
 const statusLabel=s=>({pending:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',paid:'مدفوع',failed:'فشل',cancelled:'ملغى',open:'مفتوحة',in_progress:'قيد المعالجة',resolved:'تم الحل',closed:'مغلقة'}[s]||s||'غير محدد');
 const methodLabel=s=>({ccp:'بريد الجزائر CCP',baridimob:'بريدي موب',binance:'Binance',usdt_trc20:'USDT TRC20',paypal:'PayPal',online:'دفع إلكتروني'}[s]||s||'—');
+let youtubeApiPromise;
+function loadYouTubeApi(){if(window.YT?.Player)return Promise.resolve(window.YT);if(!youtubeApiPromise){youtubeApiPromise=new Promise((resolve,reject)=>{const prior=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prior?.();resolve(window.YT);};let script=document.querySelector('script[data-aca-youtube-api]');if(!script){script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;script.dataset.acaYoutubeApi='true';script.onerror=()=>reject(new Error('تعذر تحميل مشغل YouTube. تحقق من الاتصال بالإنترنت.'));document.head.appendChild(script);}});}return youtubeApiPromise;}
 
 export default function StudentPortal({supabase,session,notify,page='my-courses',announcements=[]}){
  const [profile,setProfile]=useState({full_name:'',preferred_language:'ar'});
@@ -30,6 +32,11 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  const [videoWatchSeconds,setVideoWatchSeconds]=useState(0);
  const [lastVideoTime,setLastVideoTime]=useState(0);
  const [videoDuration,setVideoDuration]=useState(0);
+ const youtubeHostRef=useRef(null);
+ const youtubePlayerRef=useRef(null);
+ const youtubeTimerRef=useRef(null);
+ const youtubeLastPositionRef=useRef(0);
+ const youtubePlayedSecondsRef=useRef(0);
  const [quizzes,setQuizzes]=useState([]);
  const [quizQuestions,setQuizQuestions]=useState([]);
  const [quizAttempts,setQuizAttempts]=useState([]);
@@ -112,6 +119,15 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   if(window.location.hash!=='#learning')window.location.hash='#learning';
  }
  useEffect(()=>{
+  if(active?.video_provider!=='youtube'||!active?.video_asset_id)return;
+  let cancelled=false;
+  youtubeLastPositionRef.current=0;youtubePlayedSecondsRef.current=0;
+  const stopTimer=()=>{if(youtubeTimerRef.current){clearInterval(youtubeTimerRef.current);youtubeTimerRef.current=null;}};
+  loadYouTubeApi().then(YT=>{if(cancelled||!youtubeHostRef.current)return;youtubePlayerRef.current=new YT.Player(youtubeHostRef.current,{videoId:active.video_asset_id,width:'100%',height:'100%',playerVars:{controls:1,rel:0,playsinline:1,enablejsapi:1,origin:window.location.origin},events:{onReady:event=>{if(cancelled)return;const duration=Math.floor(event.target.getDuration()||active.duration_seconds||0);setVideoDuration(duration);},onStateChange:event=>{if(cancelled)return;if(event.data===YT.PlayerState.PLAYING){stopTimer();youtubeTimerRef.current=setInterval(()=>{const player=youtubePlayerRef.current;if(!player||typeof player.getCurrentTime!=='function')return;const now=player.getCurrentTime();const duration=Math.floor(player.getDuration()||active.duration_seconds||0);if(duration>0)setVideoDuration(duration);const delta=now-youtubeLastPositionRef.current;if(delta>0&&delta<=2.5){youtubePlayedSecondsRef.current+=delta;setVideoWatchSeconds(Math.floor(youtubePlayedSecondsRef.current));}else if(delta>4&&now>youtubePlayedSecondsRef.current+4){player.seekTo(youtubePlayedSecondsRef.current,true);}youtubeLastPositionRef.current=player.getCurrentTime();},1000);}else{stopTimer();if(event.data===YT.PlayerState.ENDED){const duration=Math.floor(event.target.getDuration()||active.duration_seconds||0);const threshold=Math.max(1,Math.floor(duration*0.95)-2);if(duration>0&&youtubePlayedSecondsRef.current>=threshold)setVideoWatched(true);}}}}});}).catch(error=>{if(!cancelled)setVideoError(error.message||'تعذر تشغيل مشغل YouTube.');});
+  return()=>{cancelled=true;stopTimer();try{youtubePlayerRef.current?.destroy?.();}catch{}youtubePlayerRef.current=null;};
+ },[active?.id,active?.video_provider,active?.video_asset_id]);
+
+ useEffect(()=>{
   let cancelled=false;
   async function resolveVideo(){
    setVideoUrl('');setVideoError('');
@@ -166,7 +182,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
   if(!cr.error)setCertificateRequests(cr.data||[]);
  }
  async function completeLesson(lesson){
-  if(lesson.video_provider==='supabase'&&(!videoWatched||videoWatchSeconds<Math.max(1,Math.floor((videoDuration||lesson.duration_seconds||0)*0.95)-2)))return notify('يجب مشاهدة الفيديو حتى نهايته قبل إكمال الدرس.');
+  if(['supabase','youtube'].includes(lesson.video_provider)&&(!videoWatched||videoWatchSeconds<Math.max(1,Math.floor((videoDuration||lesson.duration_seconds||0)*0.95)-2)))return notify('يجب مشاهدة الفيديو حتى نهايته قبل إكمال الدرس.');
   const {error}=await supabase.from('lesson_progress').upsert({user_id:session.user.id,lesson_id:lesson.id,progress_seconds:lesson.video_provider==='supabase'?Math.floor(videoWatchSeconds):Math.max(0,lesson.duration_seconds||0),completed:true,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:'user_id,lesson_id'});
   if(error)notify(error.message);
   else{const nextProgress=[...progress.filter(x=>x.lesson_id!==lesson.id),{lesson_id:lesson.id,completed:true}];setProgress(nextProgress);const percent=lessons.length?Math.round(lessons.filter(l=>nextProgress.some(p=>p.lesson_id===l.id&&p.completed)).length/lessons.length*100):0;setEnrollments(v=>v.map(x=>x.course_id===selected?.course_id?{...x,progress_percent:percent}:x));notify('تم تسجيل إكمال الدرس');}
@@ -238,13 +254,13 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
       </aside>
       <article className="lesson-content">{activeQuiz?<form className="quiz-player" onSubmit={submitQuiz}><span className="eyebrow">اختبار الدورة</span><h2>{label(activeQuiz.title)}</h2><p>درجة النجاح المطلوبة: {activeQuiz.pass_percentage||70}%</p>{quizResult?<div className="quiz-result"><b>{quizResult.passed?'مبروك، اجتزت الاختبار':'لم تجتز الاختبار هذه المرة'}</b><strong>{quizResult.score}%</strong><span>الإجابات الصحيحة: {quizResult.correct} من {quizResult.total}</span><button type="button" className="btn outline" onClick={()=>{setQuizAnswers({});setQuizResult(null);}}>إعادة المحاولة</button></div>:<>{quizQuestions.filter(q=>q.quiz_id===activeQuiz.id).map((q,index)=><fieldset className="quiz-question" key={q.id}><legend>{index+1}. {label(q.question)}</legend>{(q.options||[]).map((option,i)=><label key={i}><input type="radio" name={q.id} checked={quizAnswers[q.id]===i} onChange={()=>setQuizAnswers(v=>({...v,[q.id]:i}))}/><span>{label(option.text)}</span></label>)}</fieldset>)}{quizQuestions.filter(q=>q.quiz_id===activeQuiz.id).length===0&&<div className="student-empty">لا توجد أسئلة منشورة في هذا الاختبار بعد.</div>}<button className="btn primary" disabled={quizBusy||quizQuestions.filter(q=>q.quiz_id===activeQuiz.id).length===0||quizQuestions.filter(q=>q.quiz_id===activeQuiz.id).length!==Object.keys(quizAnswers).length}>{quizBusy?'جار تصحيح الإجابات…':'إرسال الإجابات وتصحيح الاختبار'}</button></>}</form>:active?<><span className="eyebrow">الدرس الحالي</span><h2>{label(active.title)}</h2><div className="lesson-meta"><span><Clock size={14}/> {Math.ceil((active.duration_seconds||0)/60)} دقيقة</span>{active.is_preview&&<span>معاينة مجانية</span>}</div>
        {active.video_provider&&<div className="lesson-video-frame">
-        {active.video_provider==='youtube'&&active.video_asset_id?<iframe key={active.id} src={'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(active.video_asset_id)+'?rel=0&modestbranding=1'} title={label(active.title)} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>:
+        {active.video_provider==='youtube'&&active.video_asset_id?<div ref={youtubeHostRef} className="youtube-player-host" title={label(active.title)}/>:
          active.video_provider==='vimeo'&&active.video_asset_id?<iframe key={active.id} src={'https://player.vimeo.com/video/'+encodeURIComponent(active.video_asset_id)} title={label(active.title)} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen/>:
          active.video_provider==='supabase'&&videoUrl?<video key={active.id} src={videoUrl} controls playsInline preload="none" onTimeUpdate={e=>{const v=e.currentTarget;const delta=Math.max(0,Math.min(2.5,v.currentTime-lastVideoTime));if(v.duration)setVideoDuration(Math.floor(v.duration));setVideoWatchSeconds(prev=>prev+delta);setLastVideoTime(v.currentTime);}} onSeeking={e=>{const v=e.currentTarget;if(v.currentTime>videoWatchSeconds+4){v.currentTime=Math.max(0,videoWatchSeconds);setLastVideoTime(v.currentTime);}}} onLoadedMetadata={e=>setVideoDuration(Math.floor(e.currentTarget.duration||0))} onEnded={()=>{const duration=videoDuration||active.duration_seconds||0;if(duration>0&&videoWatchSeconds>=Math.max(1,Math.floor(duration*0.95)-2))setVideoWatched(true);}}/>:
          <div className="video-error">{videoError?<><Lock/><b>تعذر تشغيل الفيديو</b><span>{videoError}</span></>:<><RefreshCw/><b>جار تجهيز الفيديو…</b></>}</div>}
 </div>}
        {label(active.content)&&<div className="lesson-body">{label(active.content)}</div>}
-       {active.video_provider==='supabase'&&!videoWatched&&<p className="lesson-watch-hint">شاهد الفيديو حتى نهايته لتفعيل إكمال الدرس. {Math.min(100,Math.round(videoWatchSeconds/Math.max(1,videoDuration||active.duration_seconds||1)*100))}% تمت مشاهدته</p>}{(!active.video_provider||active.video_provider==='supabase')&&<button className="btn primary" onClick={()=>completeLesson(active)} disabled={progress.some(p=>p.lesson_id===active.id&&p.completed)||(active.video_provider==='supabase'&&!videoWatched)}><CheckCircle2 size={16}/>{progress.some(p=>p.lesson_id===active.id&&p.completed)?'أكملت هذا الدرس':active.video_provider==='supabase'?'إكمال الدرس بعد المشاهدة':'تحديد الدرس كمكتمل'}</button>}{['youtube','vimeo'].includes(active.video_provider)&&<p className="lesson-watch-hint">لا يمكن اعتماد مشاهدة الفيديو من مجرد فتحه؛ يلزم ربط مشغل YouTube/Vimeo بتتبع المشاهدة قبل إكمال الدرس.</p>}
+       {['supabase','youtube'].includes(active.video_provider)&&!videoWatched&&<p className="lesson-watch-hint">شاهد الفيديو حتى نهايته لتفعيل إكمال الدرس. {Math.min(100,Math.round(videoWatchSeconds/Math.max(1,videoDuration||active.duration_seconds||1)*100))}% تمت مشاهدته</p>}{(!active.video_provider||['supabase','youtube'].includes(active.video_provider))&&<button className="btn primary" onClick={()=>completeLesson(active)} disabled={progress.some(p=>p.lesson_id===active.id&&p.completed)||(['supabase','youtube'].includes(active.video_provider)&&!videoWatched)}><CheckCircle2 size={16}/>{progress.some(p=>p.lesson_id===active.id&&p.completed)?'أكملت هذا الدرس':active.video_provider?'إكمال الدرس بعد المشاهدة':'تحديد الدرس كمكتمل'}</button>}{active.video_provider==='vimeo'&&<p className="lesson-watch-hint">مشاهدة Vimeo لا تدعم اعتماد الإكمال الآمن حالياً؛ استخدم فيديو YouTube أو تخزين الأكاديمية لهذا الدرس.</p>}
       </>:<div className="student-empty"><PlayCircle/><b>اختر درساً من القائمة لبدء التعلم</b><span>سيظهر الفيديو ومحتوى الدرس هنا.</span></div>}</article>
      </div>
      <CourseEngagement supabase={supabase} session={session} courseId={selected.course_id} notify={notify} canReview={issuedCertificate}/>
