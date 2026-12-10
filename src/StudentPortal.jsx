@@ -201,12 +201,12 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
    <button className="btn ghost" onClick={load}><RefreshCw size={16}/> تحديث البيانات</button>
   </div>
   <nav className="student-app-nav" aria-label="القائمة التعليمية">
-   <a className={currentPage==='my-courses'?'active':''} href="#my-courses"><BookOpen size={17}/> دوراتي</a>
-   <a className={currentPage==='requests'?'active':''} href="#requests"><Wallet size={17}/> تتبع طلباتي</a>
-   <a className={currentPage==='learning'?'active':''} href="#learning"><GraduationCap size={17}/> مساحتي التعليمية</a>
-   <a className={currentPage==='account'?'active':''} href="#account"><Home size={17}/> حسابي</a>
-   <a className={currentPage==='certificates'?'active':''} href="#certificates"><Award size={17}/> شهاداتي</a>
-   <a className={currentPage==='support'?'active':''} href="#support"><LifeBuoy size={17}/> الدعم الفني</a>
+   <a aria-current={currentPage==='my-courses'?'page':undefined} className={currentPage==='my-courses'?'active':''} href="#my-courses" onClick={e=>{e.preventDefault();go('my-courses');}}><BookOpen size={17}/> دوراتي</a>
+   <a aria-current={currentPage==='requests'?'page':undefined} className={currentPage==='requests'?'active':''} href="#requests" onClick={e=>{e.preventDefault();go('requests');}}><Wallet size={17}/> تتبع طلباتي</a>
+   <a aria-current={currentPage==='learning'?'page':undefined} className={currentPage==='learning'?'active':''} href="#learning" onClick={e=>{e.preventDefault();go('learning');}}><GraduationCap size={17}/> مساحتي التعليمية</a>
+   <a aria-current={currentPage==='account'?'page':undefined} className={currentPage==='account'?'active':''} href="#account" onClick={e=>{e.preventDefault();go('account');}}><Home size={17}/> حسابي</a>
+   <a aria-current={currentPage==='certificates'?'page':undefined} className={currentPage==='certificates'?'active':''} href="#certificates" onClick={e=>{e.preventDefault();go('certificates');}}><Award size={17}/> شهاداتي</a>
+   <a aria-current={currentPage==='support'?'page':undefined} className={currentPage==='support'?'active':''} href="#support" onClick={e=>{e.preventDefault();go('support');}}><LifeBuoy size={17}/> الدعم الفني</a>
   </nav>
 
   {currentPage==='my-courses'&&<div className="student-page">
