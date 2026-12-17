@@ -606,3 +606,20 @@ html[dir="ltr"] .foot{direction:ltr}
  .header .head-actions .btn{padding:5px 6px!important;font-size:9px!important}
  .header .head-actions .language-switcher{width:52px;min-width:52px;max-width:52px}
 }
+
+
+/* Final mobile navigation recovery: keep dropdown outside the header clip */
+@media(max-width:850px){
+ .header{position:sticky;overflow:visible!important;isolation:isolate}
+ .header .nav{display:none;position:absolute;top:100%;right:0;left:0;width:100%;max-height:calc(100vh - 90px);overflow-y:auto;z-index:50;background:#0d1b2e;border:1px solid var(--line);border-top:0;padding:14px 18px 18px;flex-direction:column;align-items:stretch;gap:0;box-shadow:0 18px 36px #0008}
+ .header .nav.open{display:flex!important}
+ .header .nav a{display:flex;align-items:center;min-height:46px;padding:10px 8px;border-bottom:1px solid var(--line);font-size:14px}
+ .header .mobile-toggle{display:inline-flex!important;align-items:center;justify-content:center;position:relative;z-index:60;cursor:pointer;pointer-events:auto}
+ .header .brand,.header .head-actions{position:relative;z-index:2}
+}
+@media(max-width:700px){
+ .header{overflow:visible!important;min-width:0}
+ .header .brand{flex:1 1 0!important;max-width:none!important}
+ .header .brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .header .head-actions{flex:0 0 auto}
+}
