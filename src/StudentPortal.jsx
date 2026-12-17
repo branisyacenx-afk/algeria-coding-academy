@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import CourseEngagement from './CourseEngagement.jsx';
 import CourseFilesStudent from './CourseFilesStudent.jsx';
-import {localized,getAcademyLanguage} from './i18n.js';
+import {localized,getAcademyLanguage} from './i18n.jsx';
 import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock,ArrowRight,Wallet,Home,Video,FileText,ClipboardList,Award,LifeBuoy} from 'lucide-react';
 
 const label=v=>localized(v);
