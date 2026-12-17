@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {Upload,Download,Trash2,RefreshCw,FileArchive,FileText,Save} from 'lucide-react';
-import {localized} from './i18n.js';
+import {localized} from './i18n.jsx';
 const courseTitle=v=>localized(v)||'دورة';
 export default function CourseFilesAdmin({supabase,courses,notify}){
  const [courseId,setCourseId]=useState('');
