@@ -587,3 +587,22 @@ html[dir="ltr"] .foot{direction:ltr}
 @media(max-width:380px){
  .header .head-actions .btn.primary{padding:5px 7px!important;font-size:9px!important;}
 }
+
+
+/* Mobile header: reserve space for controls and prevent logo text overlap */
+@media(max-width:700px){
+ .header{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;overflow:hidden}
+ .header .brand{display:flex;align-items:center;flex:1 1 0!important;width:auto;min-width:0!important;max-width:none!important;gap:6px}
+ .header .brand img{display:block;flex:0 0 31px;width:31px;height:31px;object-fit:contain}
+ .header .brand span{display:block;flex:1 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(8px,2.1vw,11px)!important;letter-spacing:0!important;line-height:1.2}
+ .header .head-actions{display:flex;flex:0 0 auto;min-width:0;white-space:nowrap;gap:4px!important}
+ .header .mobile-toggle{flex:0 0 30px;width:30px;min-width:30px;padding:4px}
+}
+@media(max-width:420px){
+ .header{gap:4px;padding-inline:8px!important}
+ .header .brand{gap:3px}
+ .header .brand img{flex-basis:27px;width:27px;height:27px}
+ .header .brand span{font-size:8px!important;letter-spacing:-.2px!important}
+ .header .head-actions .btn{padding:5px 6px!important;font-size:9px!important}
+ .header .head-actions .language-switcher{width:52px;min-width:52px;max-width:52px}
+}
