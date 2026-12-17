@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import CourseEngagement from './CourseEngagement.jsx';
+import CourseFilesStudent from './CourseFilesStudent.jsx';
 import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock,ArrowRight,Wallet,Home,Video,FileText,ClipboardList,Award,LifeBuoy} from 'lucide-react';
 
 const label=v=>typeof v==='string'?v:(v?.ar||v?.fr||v?.en||'');
@@ -263,6 +264,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
        {['supabase','youtube'].includes(active.video_provider)&&!videoWatched&&<p className="lesson-watch-hint">شاهد الفيديو حتى نهايته لتفعيل إكمال الدرس. {Math.min(100,Math.round(videoWatchSeconds/Math.max(1,videoDuration||active.duration_seconds||1)*100))}% تمت مشاهدته</p>}{(!active.video_provider||['supabase','youtube'].includes(active.video_provider))&&<button className="btn primary" onClick={()=>completeLesson(active)} disabled={progress.some(p=>p.lesson_id===active.id&&p.completed)||(['supabase','youtube'].includes(active.video_provider)&&!videoWatched)}><CheckCircle2 size={16}/>{progress.some(p=>p.lesson_id===active.id&&p.completed)?'أكملت هذا الدرس':active.video_provider?'إكمال الدرس بعد المشاهدة':'تحديد الدرس كمكتمل'}</button>}{active.video_provider==='vimeo'&&<p className="lesson-watch-hint">مشاهدة Vimeo لا تدعم اعتماد الإكمال الآمن حالياً؛ استخدم فيديو YouTube أو تخزين الأكاديمية لهذا الدرس.</p>}
       </>:<div className="student-empty"><PlayCircle/><b>اختر درساً من القائمة لبدء التعلم</b><span>سيظهر الفيديو ومحتوى الدرس هنا.</span></div>}</article>
      </div>
+     <CourseFilesStudent supabase={supabase} courseId={selected.course_id} notify={notify}/>
      <CourseEngagement supabase={supabase} session={session} courseId={selected.course_id} notify={notify} canReview={issuedCertificate}/>
      {certificateEligible&&!issuedCertificate&&<div className="certificate-request-action"><div><b>تهانينا! أكملت متطلبات الدورة</b><small>أكملت جميع الدروس المنشورة واجتزت كل الاختبارات. يمكنك الآن إرسال طلب اعتماد الشهادة إلى المدير.</small></div>{currentCertificateRequest?.status==='pending'?<span className="certificate-state pending">طلبك قيد مراجعة المدير</span>:<button className="btn primary" onClick={requestCourseCertificate}>{currentCertificateRequest?.status==='rejected'?'إعادة طلب اعتماد الشهادة':'طلب اعتماد الشهادة'}</button>}</div>}
      {!certificateEligible&&!issuedCertificate&&<div className="certificate-progress-note"><b>متطلبات الشهادة</b><span>الدروس: {completed} من {lessons.length} مكتملة</span><span>الاختبارات: {quizAttempts.filter(a=>a.passed&&quizzes.some(q=>q.id===a.quiz_id)).length} من {quizzes.length} مجتازة</span><small>سيظهر زر طلب الشهادة تلقائياً عند إكمال جميع الدروس واجتياز كل الاختبارات.</small></div>}
