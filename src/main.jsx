@@ -3,7 +3,7 @@ import{createRoot}from'react-dom/client';
 import{createClient}from'@supabase/supabase-js';
 import{BookOpen,Code2,GraduationCap,LayoutDashboard,LogIn,LogOut,Plus,RefreshCw,ShieldCheck,Users,Wallet,Globe,Menu,X,Trash2,Edit3,Eye}from'lucide-react';
 import'./styles.css';
-import {useAcademyLanguage,LanguageSwitcher,localized} from './i18n.js';
+import {useAcademyLanguage,LanguageSwitcher,localized} from './i18n.jsx';
 const AdminPanel=lazy(()=>import('./AdminPanel.jsx'));
 const StudentPortal=lazy(()=>import('./StudentPortal.jsx'));
 const url=import.meta.env.VITE_SUPABASE_URL;const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;const supabase=url&&key?createClient(url,key):null;
