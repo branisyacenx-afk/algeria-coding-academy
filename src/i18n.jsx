@@ -62,7 +62,7 @@ export function LanguageSwitcher({language,onChange}){
  return <label className="language-switcher" aria-label="Language">
   <span aria-hidden="true">文</span>
   <select value={language} onChange={e=>onChange(e.target.value)} aria-label="Language">
-   {Object.entries(languageNames).map(([code,name])=><option key={code} value={code}>{name}</option>)}
+   <option value="ar">AR</option><option value="fr">FR</option><option value="en">EN</option>
   </select>
  </label>;
 }
