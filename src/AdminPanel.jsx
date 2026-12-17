@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import CourseFilesAdmin from './CourseFilesAdmin.jsx';
+import {localized} from './i18n.js';
 import {BookOpen,Users,Wallet,Megaphone,Ticket,LifeBuoy,Settings,ClipboardList,RefreshCw,Check, X, Plus, Save, LayoutDashboard, GraduationCap, Video, MessageSquare, Award} from 'lucide-react';
 
 const NAV_GROUPS=[{label:'الرئيسية',ids:['overview']},{label:'إدارة التعليم',ids:['courses','course_files','learning','quizzes','live','certificates']},{label:'الأشخاص والمجتمع',ids:['students','community','reviews','support']},{label:'المال والتسويق',ids:['payments','coupons','announcements']},{label:'النظام والتحكم',ids:['settings','audit']}];
@@ -29,7 +30,7 @@ const TABLES={
  certificates:{table:'certificates',title:'الشهادات الصادرة',select:'id,user_id,course_id,certificate_code,issued_at',order:'issued_at'},
  audit:{table:'admin_audit_logs',title:'سجل نشاط الإدارة',select:'id,action,entity_type,entity_id,details,created_at',order:'created_at'},
 };
-const titleOf=v=>typeof v==='string'?v:(v?.ar||v?.fr||v?.en||'—');
+const titleOf=v=>localized(v)||'—';
 const dateOf=v=>v?new Date(v).toLocaleString('ar-DZ'):'—';
 const paymentMethodLabel=v=>({manual:'تحويل يدوي',chargily:'Chargily',cib:'بطاقة CIB',edahabia:'الذهبية',ccp:'بريد الجزائر CCP',baridimob:'بريدي موب',binance:'Binance ID',usdt_trc20:'USDT TRC20',paypal:'PayPal',online:'NardoPay / بطاقة بنكية'}[v]||v||'—');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
