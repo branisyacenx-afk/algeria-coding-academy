@@ -1,9 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react';
 import CourseEngagement from './CourseEngagement.jsx';
 import CourseFilesStudent from './CourseFilesStudent.jsx';
+import {localized,getAcademyLanguage} from './i18n.js';
 import {BookOpen,CheckCircle2,PlayCircle,Clock,RefreshCw,GraduationCap,Lock,ArrowRight,Wallet,Home,Video,FileText,ClipboardList,Award,LifeBuoy} from 'lucide-react';
 
-const label=v=>typeof v==='string'?v:(v?.ar||v?.fr||v?.en||'');
+const label=v=>localized(v);
 const statusLabel=s=>({pending:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',paid:'مدفوع',failed:'فشل',cancelled:'ملغى',open:'مفتوحة',in_progress:'قيد المعالجة',resolved:'تم الحل',closed:'مغلقة'}[s]||s||'غير محدد');
 const methodLabel=s=>({ccp:'بريد الجزائر CCP',baridimob:'بريدي موب',binance:'Binance',usdt_trc20:'USDT TRC20',paypal:'PayPal',online:'دفع إلكتروني'}[s]||s||'—');
 let youtubeApiPromise;
@@ -211,7 +212,7 @@ export default function StudentPortal({supabase,session,notify,page='my-courses'
  const currentPage=['my-courses','requests','learning','account','certificates','support'].includes(route)?route:'my-courses';
  const pageTitle={ 'my-courses':'دوراتي','requests':'تتبع طلباتي','learning':'مساحتي التعليمية','account':'حسابي','certificates':'شهاداتي','support':'الدعم الفني'}[currentPage];
 
- return <section className="student-app wrap" dir="rtl">
+ return <section className="student-app wrap" dir={getAcademyLanguage()==='ar'?'rtl':'ltr'}>
   {announcements.filter(a=>a.placement==='student'||a.placement==='both').map(a=><article className='public-announcement student-announcement' key={a.id}>{a.image_url&&<img src={a.image_url} alt='' loading='lazy' decoding='async'/>}<div><small>{a.kind==='advertisement'?'إعلان ترويجي':'إعلان الأكاديمية'}</small><h3>{a.title?.ar||a.title}</h3><p>{a.body?.ar||a.body}</p></div>{a.target_url&&<a className='btn outline' href={a.target_url} target='_blank' rel='noreferrer'>اكتشف المزيد</a>}</article>)}
   <div className="student-app-head">
    <div><span className="eyebrow">ALGERIA CODING ACADEMY</span><h1>{pageTitle}</h1><p>{currentPage==='my-courses'?'جميع الدورات التي التحقت بها ومتابعة تقدمك.':currentPage==='requests'?'تابع حالة طلبات التسجيل والدفع خطوة بخطوة.':currentPage==='learning'?'اختر دورتك، شاهد الدروس، وتابع إنجازك.':'إدارة بيانات حسابك التعليمية.'}</p></div>
