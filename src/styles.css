@@ -577,3 +577,13 @@ html[dir="ltr"] .foot{direction:ltr}
  .header .brand span{font-size:9px}
  .header .head-actions .btn{font-size:9px;padding:5px 6px}
 }
+
+
+/* Restore the primary Start Learning CTA on mobile headers */
+@media(max-width:700px){
+ .header .head-actions .btn.primary{display:inline-flex!important;align-items:center;justify-content:center;white-space:nowrap;flex:0 0 auto;min-height:30px;padding:6px 9px!important;font-size:10px!important;}
+ .header .head-actions{flex-wrap:nowrap;}
+}
+@media(max-width:380px){
+ .header .head-actions .btn.primary{padding:5px 7px!important;font-size:9px!important;}
+}
