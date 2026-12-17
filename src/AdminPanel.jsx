@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import CourseFilesAdmin from './CourseFilesAdmin.jsx';
-import {localized} from './i18n.js';
+import {localized} from './i18n.jsx';
 import {BookOpen,Users,Wallet,Megaphone,Ticket,LifeBuoy,Settings,ClipboardList,RefreshCw,Check, X, Plus, Save, LayoutDashboard, GraduationCap, Video, MessageSquare, Award} from 'lucide-react';
 
 const NAV_GROUPS=[{label:'الرئيسية',ids:['overview']},{label:'إدارة التعليم',ids:['courses','course_files','learning','quizzes','live','certificates']},{label:'الأشخاص والمجتمع',ids:['students','community','reviews','support']},{label:'المال والتسويق',ids:['payments','coupons','announcements']},{label:'النظام والتحكم',ids:['settings','audit']}];
