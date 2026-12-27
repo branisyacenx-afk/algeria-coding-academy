@@ -623,3 +623,15 @@ html[dir="ltr"] .foot{direction:ltr}
  .header .brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .header .head-actions{flex:0 0 auto}
 }
+
+
+/* Compact live search for the public course catalog */
+.course-search-wrap{box-sizing:border-box;display:flex;align-items:center;gap:10px;width:min(100%,390px);min-height:42px;margin:18px 0 22px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#ffffff08;color:var(--muted);transition:border-color .18s,box-shadow .18s}
+.course-search-wrap:focus-within{border-color:var(--cyan);box-shadow:0 0 0 3px color-mix(in srgb,var(--cyan) 14%,transparent)}
+.course-search-wrap>svg{flex:0 0 auto;color:var(--cyan)}
+.course-search-input{width:100%;min-width:0;height:40px;padding:0;border:0!important;outline:0!important;background:transparent!important;color:#eef5ff!important;font:inherit;font-size:13px!important;box-shadow:none!important}
+.course-search-input::placeholder{color:var(--muted);opacity:.9}
+.course-search-input::-webkit-search-cancel-button{-webkit-appearance:none}
+.course-search-clear{flex:0 0 25px;width:25px;height:25px;padding:0;border:0;border-radius:7px;background:#ffffff12;color:#eaf2ff;font-size:19px;line-height:1;cursor:pointer}
+.course-search-count{display:grid;place-items:center;flex:0 0 25px;min-width:25px;height:25px;padding:0 5px;border-radius:8px;background:#45d5bd18;color:var(--cyan);font:700 11px Manrope,sans-serif}
+@media(max-width:700px){.course-search-wrap{width:100%;max-width:100%;min-height:40px;margin:14px 0 18px}.course-search-input{height:38px;font-size:12px!important}}
